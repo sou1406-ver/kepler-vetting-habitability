@@ -1,0 +1,1 @@
+SELECT t.kepid,g.source_id,g.ra,g.dec,g.pmra,g.pmdec,g.phot_g_mean_mag FROM tap_upload.targets AS t JOIN gaiadr3.gaia_source AS g ON 1=CONTAINS(POINT('ICRS',g.ra,g.dec),CIRCLE('ICRS',t.ra,t.dec,0.00555555555556))

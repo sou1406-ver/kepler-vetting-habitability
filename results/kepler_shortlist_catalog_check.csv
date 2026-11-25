@@ -1,0 +1,13 @@
+kepoi_name,kepler_name,koi_radius_earth,pscomppars_radius_earth,koi_insolation_earth,pscomppars_insolation_earth,pscomppars_stellar_teff_k,pscomppars_stellar_logg,koi_conservative_and_radius_le_1_6,pscomppars_conservative_and_radius_le_1_6,pscomppars_optimistic_and_radius_le_1_6
+K00701.04,Kepler-62 f,1.43,1.41,0.44,0.5,4925.0,4.68,True,True,True
+K04742.01,Kepler-442 b,1.3,1.34,0.79,0.66,4402.0,4.673,True,True,True
+K01422.04,Kepler-296 f,1.18,1.8,0.39,0.62,3740.0,4.774,True,False,False
+K07016.01,Kepler-452 b,1.09,1.63,0.56,1.1,5757.0,4.32,True,False,False
+K03010.01,Kepler-1410 b,1.39,1.78,0.84,1.06,4092.0,4.67,True,False,False
+K01422.05,Kepler-296 e,1.06,1.53,0.89,1.41,3740.0,4.774,True,False,True
+K04622.01,Kepler-441 b,1.56,1.64,0.3,0.21,4340.0,4.715,True,False,False
+K00571.05,Kepler-186 f,1.18,1.17,0.23,0.3,3755.0,4.736,False,True,True
+K02626.01,Kepler-1652 b,1.58,1.6,0.81,0.81,3638.0,4.878,True,True,True
+K03497.01,Kepler-1512 b,0.8,1.18,1.38,1.6,4372.0,4.64,False,False,False
+K00463.01,Kepler-560 b,1.55,1.72,1.21,2.46,3556.0,4.94,False,False,False
+K03138.01,Kepler-1649 b,0.49,1.017,0.47,2.208,3240.0,5.004,True,False,False

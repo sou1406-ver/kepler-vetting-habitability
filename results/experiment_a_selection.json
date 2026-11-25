@@ -1,0 +1,35 @@
+{
+  "source_sha256": "a85348f20082d24fb14d4a05a9a44c644b801998fad7cec36f8980eb1f0a69ab",
+  "rule": "Among models within one F1 standard deviation of the F1 leader, select by mean AP.",
+  "f1_leader": "XGBoost",
+  "contenders": [
+    "XGBoost"
+  ],
+  "selected_model": "XGBoost",
+  "selected_parameters": {
+    "learning_rate": 0.1,
+    "max_depth": 6,
+    "n_estimators": 800
+  },
+  "best_parameters_by_model": {
+    "Dummy": {
+      "strategy": "most_frequent"
+    },
+    "Logistic Regression": {
+      "C": 10
+    },
+    "SVM": {
+      "C": 10,
+      "gamma": 0.1
+    },
+    "Random Forest": {
+      "max_features": "sqrt",
+      "min_samples_leaf": 1
+    },
+    "XGBoost": {
+      "learning_rate": 0.1,
+      "max_depth": 6,
+      "n_estimators": 800
+    }
+  }
+}

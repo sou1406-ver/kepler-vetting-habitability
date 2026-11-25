@@ -1,0 +1,55 @@
+{
+  "source_sha256": "a85348f20082d24fb14d4a05a9a44c644b801998fad7cec36f8980eb1f0a69ab",
+  "target_retention_per_class": 0.99,
+  "cv_policy_by_catalog_class": {
+    "CONFIRMED": {
+      "prioritize_follow_up": 2045,
+      "manual_review": 136,
+      "flag_likely_false_positive": 17
+    },
+    "FALSE POSITIVE": {
+      "flag_likely_false_positive": 3538,
+      "manual_review": 296,
+      "prioritize_follow_up": 36
+    }
+  },
+  "cv_thresholds": [
+    {
+      "fold": 1,
+      "follow_up_below": 0.03930148482322693,
+      "flag_above": 0.9937040209770203
+    },
+    {
+      "fold": 2,
+      "follow_up_below": 0.06022830680012703,
+      "flag_above": 0.988473117351532
+    },
+    {
+      "fold": 3,
+      "follow_up_below": 0.07556142657995224,
+      "flag_above": 0.9852755069732666
+    },
+    {
+      "fold": 4,
+      "follow_up_below": 0.055838171392679214,
+      "flag_above": 0.992053747177124
+    },
+    {
+      "fold": 5,
+      "follow_up_below": 0.10776955634355545,
+      "flag_above": 0.9905158281326294
+    }
+  ],
+  "candidate_thresholds": {
+    "follow_up_below": 0.0831671953201294,
+    "flag_above": 0.9855985045433044
+  },
+  "unresolved_candidate_queue": {
+    "flag_likely_false_positive": 895,
+    "manual_review": 629,
+    "prioritize_follow_up": 453
+  },
+  "physical_assessment_catalog_class": "CONFIRMED",
+  "physical_assessments_total": 2748,
+  "official_test_signals_without_predictions": 1519
+}

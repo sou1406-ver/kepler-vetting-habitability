@@ -1,0 +1,2 @@
+# Preserve catalog snapshot bytes for SHA-256 verification on every platform.
+data/raw/*.csv -text

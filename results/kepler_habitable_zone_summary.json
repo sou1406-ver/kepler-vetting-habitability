@@ -1,0 +1,50 @@
+{
+  "source_file": "koi_cumulative_2026-11-25.csv",
+  "source_sha256": "a85348f20082d24fb14d4a05a9a44c644b801998fad7cec36f8980eb1f0a69ab",
+  "catalog_label_counts": {
+    "CONFIRMED": 2748,
+    "CANDIDATE": 1977,
+    "FALSE POSITIVE": 4839
+  },
+  "assessment_counts": {
+    "evaluated": 2618,
+    "outside_dwarf_logg_screen": 123,
+    "stellar_temperature_out_of_range": 5,
+    "missing_or_invalid_measurements": 2
+  },
+  "uncertainty_counts": {
+    "estimated": 2603,
+    "incomplete_error_bars": 14,
+    "too_many_out_of_domain_draws": 1
+  },
+  "draws_per_planet": 4096,
+  "radius_sensitivity": [
+    {
+      "radius_limit_earth": 1.5,
+      "nominal_conservative_hz": 7,
+      "nominal_optimistic_hz": 9
+    },
+    {
+      "radius_limit_earth": 1.6,
+      "nominal_conservative_hz": 9,
+      "nominal_optimistic_hz": 12
+    },
+    {
+      "radius_limit_earth": 2.0,
+      "nominal_conservative_hz": 16,
+      "nominal_optimistic_hz": 25
+    }
+  ],
+  "shortlist_size": 12,
+  "joint_draw_fraction_at_least_0_8": 4,
+  "method": {
+    "habitable_zone": "Kopparapu et al. (2014), Table 1, one Earth-mass climate-model limits, DOI 10.1088/2041-8205/787/2/L29",
+    "minimum_logg_dwarf_proxy": 4.0,
+    "temperature_range_kelvin": [
+      2600,
+      7200
+    ],
+    "uncertainty": "Independent asymmetric normal perturbations of catalog radius, flux and temperature; fractions conditional on valid draws.",
+    "minimum_valid_draw_fraction": 0.8
+  }
+}

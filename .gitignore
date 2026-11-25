@@ -1,0 +1,12 @@
+.deps/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.part
+.env
+.env.*
+!.env.example
+data/gaia/kepler_targets.vot

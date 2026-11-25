@@ -1,0 +1,92 @@
+{
+  "training_signals": 6068,
+  "source_sha256": "a85348f20082d24fb14d4a05a9a44c644b801998fad7cec36f8980eb1f0a69ab",
+  "cv_metrics": {
+    "dummy_prior": {
+      "f1": {
+        "mean": 0.7788,
+        "std": 0.0002
+      },
+      "average_precision": {
+        "mean": 0.6378,
+        "std": 0.0003
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "std": 0.0
+      }
+    },
+    "metadata_only_random_forest": {
+      "f1": {
+        "mean": 0.7788,
+        "std": 0.0002
+      },
+      "average_precision": {
+        "mean": 0.7845,
+        "std": 0.007
+      },
+      "roc_auc": {
+        "mean": 0.6746,
+        "std": 0.0182
+      }
+    },
+    "missingness_only_logistic": {
+      "f1": {
+        "mean": 0.7788,
+        "std": 0.0002
+      },
+      "average_precision": {
+        "mean": 0.7339,
+        "std": 0.0021
+      },
+      "roc_auc": {
+        "mean": 0.6251,
+        "std": 0.0046
+      }
+    },
+    "g1_g2_without_indicators": {
+      "f1": {
+        "mean": 0.8778,
+        "std": 0.0064
+      },
+      "average_precision": {
+        "mean": 0.9567,
+        "std": 0.0032
+      },
+      "roc_auc": {
+        "mean": 0.9216,
+        "std": 0.0043
+      }
+    },
+    "g1_g2_with_indicators": {
+      "f1": {
+        "mean": 0.8993,
+        "std": 0.006
+      },
+      "average_precision": {
+        "mean": 0.9673,
+        "std": 0.0031
+      },
+      "roc_auc": {
+        "mean": 0.9385,
+        "std": 0.0052
+      }
+    }
+  },
+  "log1p_candidates": [
+    "koi_num_transits",
+    "koi_max_sngle_ev",
+    "koi_max_mult_ev",
+    "koi_model_snr",
+    "koi_prad",
+    "koi_sma",
+    "koi_duration",
+    "koi_depth",
+    "koi_period",
+    "koi_dor",
+    "koi_insol",
+    "koi_srho"
+  ],
+  "missingness_exclusions": [],
+  "manual_review": []
+}
