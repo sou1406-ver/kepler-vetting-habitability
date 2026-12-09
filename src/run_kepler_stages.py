@@ -12,7 +12,7 @@ from sklearn.model_selection import StratifiedGroupKFold, cross_val_predict
 from threadpoolctl import threadpool_limits
 
 from audit_columns import load_training_data, numeric_values
-from config import FEATURE_GROUPS, GROUP_COLUMN, LABEL_COLUMN, LABELS, SEED
+from config import FEATURE_GROUPS, GROUP_COLUMN, LABEL_COLUMN, LABELS, LOG1P_CANDIDATES, SEED
 from habitable_zone import run_assessment, write_rows
 from pipeline import build_pipeline, model_specs
 
@@ -83,7 +83,7 @@ def main():
     y = np.asarray([LABELS[row[LABEL_COLUMN]] for row in train])
     stars = np.asarray([int(row[GROUP_COLUMN]) for row in train])
     estimator = model_specs()["XGBoost"][0].set_params(**choice["best_parameters_by_model"]["XGBoost"])
-    model = build_pipeline("XGBoost", estimator, features, tuple(audit["log1p_candidates"]))
+    model = build_pipeline("XGBoost", estimator, features, LOG1P_CANDIDATES)
 
     with parallel_config(backend="threading"), threadpool_limits(limits=1):
         oof, decision, folds = evaluate_policy(model, x, y, stars, cv, args.jobs)

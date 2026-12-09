@@ -1,0 +1,136 @@
+{
+  "draws_per_planet": 4096,
+  "kepler_sha256": "a85348f20082d24fb14d4a05a9a44c644b801998fad7cec36f8980eb1f0a69ab",
+  "tess_sha256": "0cc0b6f0dadfebc8e9fd8f327e56fac2f80b53ac1705e901cc42ac394d86ac81",
+  "Kepler": {
+    "confirmed": 2748,
+    "assessment_counts": {
+      "evaluated": 2618,
+      "outside_dwarf_logg_screen": 123,
+      "stellar_temperature_out_of_range": 5,
+      "missing_or_invalid_measurements": 2
+    },
+    "uncertainty_counts": {
+      "estimated": 2603,
+      "incomplete_error_bars": 14,
+      "too_many_out_of_domain_draws": 1
+    },
+    "estimated_by_method": {
+      "catalog_error_bars": 2603
+    },
+    "shortlist": 12,
+    "radius_sensitivity": [
+      {
+        "radius_limit_earth": 1.5,
+        "nominal_conservative": 7,
+        "nominal_optimistic": 9
+      },
+      {
+        "radius_limit_earth": 1.6,
+        "nominal_conservative": 9,
+        "nominal_optimistic": 12
+      },
+      {
+        "radius_limit_earth": 2.0,
+        "nominal_conservative": 16,
+        "nominal_optimistic": 25
+      }
+    ]
+  },
+  "TESS": {
+    "confirmed": 1431,
+    "assessment_counts": {
+      "evaluated": 1285,
+      "outside_dwarf_logg_screen": 97,
+      "missing_or_invalid_measurements": 24,
+      "stellar_temperature_out_of_range": 25
+    },
+    "uncertainty_counts": {
+      "incomplete_error_bars": 278,
+      "estimated": 970,
+      "too_many_out_of_domain_draws": 37
+    },
+    "estimated_by_method": {
+      "tess_proxy_flux": 970
+    },
+    "shortlist": 2,
+    "radius_sensitivity": [
+      {
+        "radius_limit_earth": 1.5,
+        "nominal_conservative": 1,
+        "nominal_optimistic": 2
+      },
+      {
+        "radius_limit_earth": 1.6,
+        "nominal_conservative": 1,
+        "nominal_optimistic": 2
+      },
+      {
+        "radius_limit_earth": 2.0,
+        "nominal_conservative": 2,
+        "nominal_optimistic": 3
+      }
+    ]
+  },
+  "tess_proxy_flux": "Relative S \u221d Teff^4 Rstar^(2/3) g^(-2/3) P^(-4/3), anchored to nominal TOI flux. Independent catalog errors on input parameters, with shared temperature draws.",
+  "clustering": {
+    "fit_cohort": "Kepler physically evaluated CONFIRMED objects in development train",
+    "fit_objects": 2102,
+    "features": [
+      "radius_earth",
+      "insolation_earth",
+      "stellar_teff_k"
+    ],
+    "silhouette_by_k": {
+      "2": 0.38776200111377157,
+      "3": 0.32116819381321127,
+      "4": 0.32900543220469436,
+      "5": 0.27700726763396577
+    },
+    "selected_k": 2,
+    "pca_explained_variance_ratio": [
+      0.47134076455715623,
+      0.38349394494500066
+    ],
+    "clusters": [
+      {
+        "cluster": 0,
+        "counts": {
+          "Kepler": 2143,
+          "TESS": 932
+        },
+        "median_physical_values": {
+          "Kepler": {
+            "radius_earth": 2.19,
+            "insolation_earth": 115.29,
+            "stellar_teff_k": 5739.0
+          },
+          "TESS": {
+            "radius_earth": 10.707761699999999,
+            "insolation_earth": 342.2102023,
+            "stellar_teff_k": 5723.87
+          }
+        }
+      },
+      {
+        "cluster": 1,
+        "counts": {
+          "Kepler": 475,
+          "TESS": 353
+        },
+        "median_physical_values": {
+          "Kepler": {
+            "radius_earth": 1.87,
+            "insolation_earth": 10.1,
+            "stellar_teff_k": 4406.0
+          },
+          "TESS": {
+            "radius_earth": 2.4312854,
+            "insolation_earth": 21.8758,
+            "stellar_teff_k": 3695.0
+          }
+        }
+      }
+    ]
+  }
+}

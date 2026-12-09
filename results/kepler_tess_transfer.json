@@ -1,0 +1,191 @@
+{
+  "source_sha256": "0cc0b6f0dadfebc8e9fd8f327e56fac2f80b53ac1705e901cc42ac394d86ac81",
+  "features": [
+    "koi_period",
+    "koi_duration",
+    "koi_depth",
+    "koi_prad",
+    "koi_insol",
+    "koi_steff",
+    "koi_slogg",
+    "koi_srad"
+  ],
+  "kepler_cv": {
+    "f1": 0.9226533822758259,
+    "ap": 0.9774125793255182,
+    "binary_confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "binary_confusion_matrix": [
+      [
+        1959,
+        239
+      ],
+      [
+        351,
+        3519
+      ]
+    ],
+    "actions_by_class": {
+      "CONFIRMED": {
+        "prioritize_follow_up": 764,
+        "manual_review": 1417,
+        "flag_likely_false_positive": 17
+      },
+      "FALSE POSITIVE": {
+        "prioritize_follow_up": 30,
+        "manual_review": 1353,
+        "flag_likely_false_positive": 2487
+      }
+    },
+    "confirmed_flagged": 17,
+    "confirmed_total": 2198,
+    "manual_review_rate": 0.456493078444298,
+    "signals": 6068
+  },
+  "kepler_cv_fold_mean": {
+    "f1": 0.922608642897805,
+    "ap": 0.9777735960418393
+  },
+  "kepler_full_cv_fold_mean": {
+    "f1": 0.9824181871126678,
+    "ap": 0.9968176782545719
+  },
+  "thresholds_from_kepler_only": {
+    "follow_up_below": 0.007087604142725468,
+    "flag_above": 0.9956800937652588
+  },
+  "tess_labelled": {
+    "f1": 0.7312614259597806,
+    "ap": 0.8157798030395841,
+    "binary_confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "binary_confusion_matrix": [
+      [
+        1116,
+        315
+      ],
+      [
+        420,
+        1000
+      ]
+    ],
+    "actions_by_class": {
+      "CONFIRMED": {
+        "prioritize_follow_up": 368,
+        "manual_review": 1045,
+        "flag_likely_false_positive": 18
+      },
+      "FALSE POSITIVE": {
+        "prioritize_follow_up": 61,
+        "manual_review": 1083,
+        "flag_likely_false_positive": 276
+      }
+    },
+    "confirmed_flagged": 18,
+    "confirmed_total": 1431,
+    "manual_review_rate": 0.7464047702560505,
+    "signals": 2851
+  },
+  "tess_label_mapping": {
+    "CP": 0,
+    "KP": 0,
+    "FP": 1,
+    "FA": 1
+  },
+  "tess_candidates": {
+    "manual_review": 4162,
+    "flag_likely_false_positive": 443,
+    "prioritize_follow_up": 717
+  },
+  "tess_kepler_overlap": {
+    "match_radius_arcsec": 5.0,
+    "period_tolerance": 0.01,
+    "tois_on_kepler_stars": 123,
+    "labelled_tois_on_kepler_stars": 113,
+    "labelled_same_planet": 105,
+    "by_tess_and_kepler_label": {
+      "FP / kh\u00e1c h\u00e0nh tinh": 2,
+      "FP / CANDIDATE": 1,
+      "FP / CONFIRMED": 1,
+      "FP / FALSE POSITIVE": 3,
+      "KP / kh\u00e1c h\u00e0nh tinh": 6,
+      "KP / CONFIRMED": 99,
+      "KP / FALSE POSITIVE": 1,
+      "PC / CANDIDATE": 6,
+      "PC / CONFIRMED": 2,
+      "PC / FALSE POSITIVE": 2
+    }
+  },
+  "tess_labelled_independent": {
+    "f1": 0.7368421052631579,
+    "ap": 0.8239730668461809,
+    "binary_confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "binary_confusion_matrix": [
+      [
+        1034,
+        291
+      ],
+      [
+        419,
+        994
+      ]
+    ],
+    "actions_by_class": {
+      "CONFIRMED": {
+        "prioritize_follow_up": 344,
+        "manual_review": 964,
+        "flag_likely_false_positive": 17
+      },
+      "FALSE POSITIVE": {
+        "prioritize_follow_up": 61,
+        "manual_review": 1077,
+        "flag_likely_false_positive": 275
+      }
+    },
+    "confirmed_flagged": 17,
+    "confirmed_total": 1325,
+    "manual_review_rate": 0.7454346238130022,
+    "signals": 2738
+  },
+  "tess_labelled_on_kepler_stars": {
+    "f1": 0.32432432432432434,
+    "ap": 0.5431475029036005,
+    "binary_confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "binary_confusion_matrix": [
+      [
+        82,
+        24
+      ],
+      [
+        1,
+        6
+      ]
+    ],
+    "actions_by_class": {
+      "CONFIRMED": {
+        "prioritize_follow_up": 24,
+        "manual_review": 81,
+        "flag_likely_false_positive": 1
+      },
+      "FALSE POSITIVE": {
+        "prioritize_follow_up": 0,
+        "manual_review": 6,
+        "flag_likely_false_positive": 1
+      }
+    },
+    "confirmed_flagged": 1,
+    "confirmed_total": 106,
+    "manual_review_rate": 0.7699115044247787,
+    "signals": 113
+  }
+}

@@ -1,70 +1,128 @@
 # Kepler Vetting and Habitability
 
-Dự án dùng cùng một bản danh mục **Kepler Objects of Interest (KOI)** cho hai bài toán. XGBoost hỗ trợ sàng lọc tín hiệu dương tính giả. Mô hình vùng ở được của Kopparapu và mô phỏng sai số giúp chọn các hành tinh đã xác nhận để nghiên cứu khí quyển tiếp.
+Dự án dùng cùng hai bản dữ liệu từ NASA Exoplanet Archive để sàng lọc tín hiệu quá cảnh và chọn mục tiêu nghiên cứu khí quyển. Kepler KOI là bộ huấn luyện. TESS TOI dùng để đánh giá khả năng chuyển mô hình sang kính khác. Phần vùng ở được áp dụng cùng quy tắc vật lý cho hai danh mục.
 
 ```mermaid
 flowchart LR
-    KOI[Kepler KOI Cumulative] --> Labels[Tín hiệu đã có kết luận]
-    Labels --> Model[Huấn luyện XGBoost theo nhóm sao]
-    KOI --> Candidates[Ứng viên chưa có kết luận]
-    Model --> Queue[Ưu tiên theo dõi, xem thủ công hoặc gắn cờ nghi giả]
-    Candidates --> Queue
-    Labels --> Confirmed[Hành tinh đã xác nhận]
-    Confirmed --> Physics[Vùng ở được và độ bất định]
-    Queue --> Catalog[Bảng kết quả theo mã KOI]
-    Physics --> Catalog
+    KOI[Kepler KOI] --> Train[Huấn luyện XGBoost theo kepid]
+    Train --> KOITest[Test Kepler đã cố định]
+    Train --> Shared[Mô hình 8 đặc trưng chung]
+    Shared --> TOITest[Đánh giá trên TESS TOI]
+    KOI --> Confirmed[KOI CONFIRMED]
+    TOI[TESS TOI] --> Known[TOI CP hoặc KP]
+    Confirmed --> HZ[Vùng ở được và phân cụm]
+    Known --> HZ
+    KOITest --> Catalog[Bảng nghiệm thu]
+    TOITest --> Catalog
+    HZ --> Catalog
 ```
 
-## Kết quả hiện tại
+## Dữ liệu
 
-| Hạng mục | Kết quả |
-|---|---|
-| Bản KOI ngày 25/11/2026 | 9.564 tín hiệu, gồm 2.748 `CONFIRMED`, 4.839 `FALSE POSITIVE` và 1.977 `CANDIDATE` |
-| So sánh 5 mô hình | XGBoost đạt F1 **0,9824 ± 0,0031** và AP **0,9968** trên 5 fold theo `kepid` của tập train |
-| Vai trò của đặc trưng | F1 của XGBoost tăng từ **0,9347** với thông số quá cảnh lên **0,9518** khi thêm thông số sao và hành tinh, rồi lên **0,9824** khi thêm chẩn đoán điểm ảnh |
-| Sàng lọc có vùng xem thủ công | Trên CV, gắn cờ đúng 3.538/3.870 tín hiệu giả và gắn nhầm cờ cho 17/2.198 tín hiệu đã xác nhận |
-| Ưu tiên 1.977 ứng viên | 453 ưu tiên theo dõi, 629 xem thủ công, 895 gắn cờ nghi dương tính giả |
-| Kiểm tra vùng ở được | 9 hành tinh có bán kính danh nghĩa ≤ 1,6 R⊕ và nằm trong vùng ở được bảo thủ theo KOI. Trong 12 đối tượng được xem xét, **Kepler-62 f, Kepler-442 b và Kepler-1652 b** đạt cả hai tiêu chí trong cả KOI lẫn Planetary Systems Composite Data |
+| Bản dữ liệu | Số dòng | Nhãn gốc |
+|---|---:|---|
+| [Kepler KOI, 25/11/2026](data/raw/koi_cumulative_2026-11-25.csv) | 9.564 | CONFIRMED 2.748, FALSE POSITIVE 4.839, CANDIDATE 1.977 |
+| [TESS TOI, 09/12/2026](data/raw/toi_2026-12-09.csv) | 8.175 | CP 822, KP 609, FP 1.322, FA 98, PC 4.828, APC 494, chưa có nhãn 2 |
 
-Kết quả phân loại trên đây là kết quả CV phát triển. Tập test chính thức gồm **1.519 tín hiệu từ 1.335 sao** được dành cho lần đánh giá sau khi chốt phương pháp. [Các bước còn lại](PLAN.md)
+Nhãn 0 gồm KOI `CONFIRMED` và TOI `CP/KP`. Nhãn 1 gồm KOI `FALSE POSITIVE` và TOI `FP/FA`. Gộp `FA` vào lớp 1 để đo khả năng gắn cờ cả báo động giả lẫn dương tính giả. `PC/APC` là ứng viên. Hai TOI thiếu nhãn được giữ trong bảng nghiệm thu và được chấm điểm sàng lọc, nằm ngoài mẫu tính chỉ số. Xem [SHA-256 của KOI và split](data/splits/cv_folds.json) và [SHA-256 của TOI](data/raw/toi_snapshot.json).
 
-## Phương pháp
+### Đặc trưng chung
 
-**Phần 1 — Sàng lọc tín hiệu.** Dùng `koi_disposition` làm nhãn, với `FALSE POSITIVE = 1` và `CONFIRMED = 0`. Chia theo `kepid` để giữ tín hiệu từ cùng một sao trong cùng một tập. Kiểm toán các cột đầu vào trên train và loại các trường kết luận, cờ xác minh, định danh và metadata xử lý khỏi đặc trưng. XGBoost đưa ra một điểm sàng lọc. Hai ngưỡng hiệu chỉnh bằng CV tạo vùng xem thủ công giữa hai nhóm ưu tiên. Các hành động này giữ nguyên nhãn `CANDIDATE` trong danh mục. [Định nghĩa cột KOI](https://exoplanetarchive.ipac.caltech.edu/docs/API_kepcandidate_columns.html)
+| Kepler KOI | TESS TOI | Đơn vị chung |
+|---|---|---|
+| `koi_period` | `pl_orbper` | ngày |
+| `koi_duration` | `pl_trandurh` | giờ |
+| `koi_depth` | `pl_trandep` | ppm |
+| `koi_prad` | `pl_rade` | bán kính Trái Đất |
+| `koi_insol` | `pl_insol` | thông lượng Trái Đất |
+| `koi_steff` | `st_teff` | K |
+| `koi_slogg` | `st_logg` | log₁₀(cm/s²) |
+| `koi_srad` | `st_rad` | bán kính Mặt Trời |
 
-**Phần 2 — Đánh giá điều kiện vật lý.** Áp dụng biên vùng ở được bảo thủ và lạc quan theo nhiệt độ hiệu dụng của sao chủ. Phân tích độ nhạy theo ngưỡng bán kính 1,5, 1,6 và 2,0 R⊕. Mô phỏng 4.096 lượt cho mỗi hành tinh có đủ thanh sai số, với giả định nhiễu độc lập cho bán kính, bức xạ và nhiệt độ. Kết quả là mức độ phù hợp với các tiêu chí vật lý để ưu tiên quan sát. Việc tìm dấu hiệu sinh học cần thêm dữ liệu khí quyển. [Kopparapu và cộng sự](https://doi.org/10.1088/2041-8205/787/2/L29) · [Ngưỡng bán kính tham khảo](https://arxiv.org/abs/1407.4457) · [NASA về quan sát dấu hiệu sinh học](https://science.nasa.gov/blogs/webb/2024/06/05/reconnaissance-of-potentially-habitable-worlds-with-nasas-webb/)
+Các đơn vị khớp trực tiếp. Bộ chung loại chẩn đoán điểm ảnh G4, độ sáng theo dải riêng của từng kính và nhiệt độ cân bằng. Với các dòng có đủ `T_eq` và bức xạ dương, phân vị 10/50/90 của tỷ số `T_eq / S^¼` là 254,8/255,0/255,2 K ở KOI và 255,0/278,4/278,6 K ở TOI. Điều này cho thấy hai cột nhiệt độ cân bằng áp dụng các giả định khác nhau. [Định nghĩa KOI của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_kepcandidate_columns.html) · [Định nghĩa TOI của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_TOI_columns.html)
 
-## Chạy dự án
+## Phần 1 — Sàng lọc tín hiệu
 
-Môi trường đã kiểm tra là Python 3.12, scikit-learn 1.9.1 và XGBoost 3.4.1. Chạy các lệnh sau từ thư mục gốc của dự án.
+| Đánh giá | Số dòng | F1 | AP |
+|---|---:|---:|---:|
+| CV Kepler, đầy đủ G1–G4 | 6.068 | 0,9824 ± 0,0031 | 0,9968 |
+| CV Kepler, G1–G3 | 6.068 | 0,9518 | 0,9889 |
+| CV Kepler, 8 đặc trưng chung | 6.068 | 0,9226 | 0,9778 |
+| Test Kepler, đầy đủ G1–G4 | 1.519 | 0,9825 | 0,9977 |
+| Kepler → TESS, 8 đặc trưng chung, mọi TOI có nhãn | 2.851 | 0,7313 | 0,8158 |
+| Kepler → TESS, bỏ 113 TOI nằm trên sao KOI | 2.738 | 0,7368 | 0,8240 |
+
+Các hàng CV trung bình theo 5 fold giữ các tín hiệu cùng `kepid` trong một fold. Tiền xử lý fit trong fold. Mô hình đầy đủ và ngưỡng được khóa trong [frozen_policy.json](results/frozen_policy.json) trước lần đánh giá test. Hai ngưỡng hành động là 0,0831671953201294 và 0,9855985045433044. F1 và ma trận nhầm lẫn nhị phân dùng ngưỡng 0,5. [Kết quả so sánh đặc trưng](results/experiment_b_features.csv)
+
+Test gồm 1.519 tín hiệu từ 1.335 sao. Ma trận nhị phân có hàng là nhãn thật, cột là dự đoán, theo thứ tự `CONFIRMED`, `FALSE POSITIVE`. Bootstrap 2.000 lần theo `kepid` cho khoảng tin cậy 95% của F1 **0,9759–0,9882** và AP **0,9962–0,9989**.
+
+| Nhãn thật trên test | Dự đoán 0 | Dự đoán 1 | Ưu tiên theo dõi | Xem thủ công | Gắn cờ nghi giả |
+|---|---:|---:|---:|---:|---:|
+| CONFIRMED | 530 | 20 | 517 | 26 | 7 |
+| FALSE POSITIVE | 14 | 955 | 9 | 51 | 909 |
+
+Tỷ lệ xem thủ công là **77/1.519 (5,07%)**. Tỷ lệ hành tinh đã xác nhận bị gắn cờ là **7/550 (1,27%)**. Ở nhóm SNR ≤ 15,4, hệ thống gắn nhầm 3/76 tín hiệu xác nhận, so với 4/474 ở nhóm SNR cao hơn. JSON chi tiết có tử số và mẫu số của cả bốn cờ `koi_fpflag_*`. Một tín hiệu có thể mang nhiều cờ. [Kết quả test và bootstrap](results/kepler_test_metrics.json)
+
+Chạy lại trong môi trường sạch tái lập kết quả phát triển Kepler. CV gắn cờ đúng 3.538/3.870 tín hiệu giả và gắn nhầm 17/2.198 tín hiệu xác nhận. Trong 1.977 ứng viên, 453 được ưu tiên theo dõi, 629 cần xem thủ công và 895 bị gắn cờ. Mô hình chuyển sang TESS dùng cặp ngưỡng riêng lấy từ OOF Kepler của 8 đặc trưng chung. Trên 2.851 TOI có nhãn, mô hình gắn cờ 276/1.420 tín hiệu lớp 1, gắn nhầm 18/1.431 tín hiệu lớp 0 và đưa **2.128/2.851 (74,64%)** vào diện xem thủ công. [Kết quả chuyển mô hình](results/kepler_tess_transfer.json)
+
+**Trùng mục tiêu giữa hai danh mục.** Ghép theo tọa độ (bán kính 5″), 123 TOI nằm trên sao của KOI. Trong đó 113 TOI có nhãn, và 105 trùng cả hành tinh (chu kỳ lệch ≤ 1%), phần lớn là hành tinh Kepler được TESS quan sát lại (`KP / CONFIRMED`: 99). Các TOI này không độc lập với dữ liệu huấn luyện. Bỏ chúng đi, F1 đổi từ 0,7313 lên 0,7368 và AP từ 0,8158 lên 0,8240, nên phần trùng không làm kết quả chuyển mô hình đẹp hơn thực tế. Kết quả chính của Kepler → TESS là hàng **bỏ 113 TOI trên sao KOI**. [Danh sách trùng](results/tess_kepler_overlap.csv)
+
+**Vì sao 75% TOI phải xem thủ công.** Hai ngưỡng được chọn để giữ 99% mỗi lớp trên OOF Kepler. Với 8 đặc trưng chung, điểm của hai lớp chồng lên nhau nhiều hơn, nên ngay trong CV Kepler đã có **2.770/6.068 (45,65%)** tín hiệu rơi vào vùng xem thủ công. Trên TESS (bỏ phần trùng), tỷ lệ này tăng lên **2.041/2.738 (74,54%)**. Mô hình đầy đủ G1–G4 chỉ đưa 432/6.068 (7,12%) vào vùng này. Như vậy, tăng từ 7,12% lên 45,65% là do chỉ còn 8 đặc trưng chung (mất G4 và các cột TESS không có), còn tăng từ 45,65% lên 74,54% là do khác biệt giữa hai kính. Hai ngưỡng học trên Kepler vì vậy gần như không sàng lọc được TESS: chỉ 275/1.413 tín hiệu giả bị gắn cờ. Dùng cho TESS cần hiệu chỉnh lại ngưỡng trên dữ liệu TESS có nhãn.
+
+Bốn hành tinh nhỏ thuộc danh sách ưu tiên quan sát khí quyển rơi vào vùng xem thủ công trong CV Kepler.
+
+| Hành tinh | Chu kỳ (ngày) | SNR | Fold | Điểm | Ngưỡng dưới / trên trong fold |
+|---|---:|---:|---:|---:|---:|
+| Kepler-452 b | 384,85 | 12,30 | 1 | 0,98828 | 0,03930 / 0,99370 |
+| Kepler-441 b | 207,25 | 13,20 | 2 | 0,06081 | 0,06023 / 0,98847 |
+| Kepler-186 f | 129,95 | 13,10 | 3 | 0,26121 | 0,07556 / 0,98528 |
+| Kepler-1649 b | 8,69 | 9,60 | 1 | 0,30054 | 0,03930 / 0,99370 |
+
+## Phần 2 — Danh sách ưu tiên quan sát khí quyển
+
+Đầu vào là KOI `CONFIRMED` và TOI `CP/KP`, theo trạng thái của danh mục. Cả hai dùng biên Kopparapu, miền nhiệt độ sao 2.600–7.200 K và điều kiện `logg ≥ 4`. Danh sách ưu tiên gồm hành tinh có bán kính danh nghĩa ≤ 1,6 R⊕ trong vùng lạc quan hoặc có ít nhất 50% lượt mô phỏng hợp lệ đạt cả vùng bảo thủ và ngưỡng bán kính đó. Tìm dấu hiệu sinh học cần dữ liệu quan sát khí quyển. [Kopparapu và cộng sự](https://doi.org/10.1088/2041-8205/787/2/L29) · [NASA về quan sát khí quyển](https://science.nasa.gov/blogs/webb/2024/06/05/reconnaissance-of-potentially-habitable-worlds-with-nasas-webb/)
+
+| Chỉ số | Kepler | TESS |
+|---|---:|---:|
+| Đã xác nhận theo danh mục | 2.748 | 1.431 |
+| Đủ điều kiện đánh giá vật lý | 2.618 | 1.285 |
+| Có ước lượng sai số | 2.603 | 970 |
+| Bán kính ≤ 1,6 R⊕ và trong vùng bảo thủ theo giá trị danh nghĩa | 9 | 1 |
+| Danh sách ưu tiên quan sát khí quyển | 12 | 2 |
+
+Mỗi mô phỏng dùng 4.096 lượt với các thanh sai số bất đối xứng. TOI hiện thiếu thanh sai số `pl_insol` trong toàn bộ snapshot. Khi đủ thanh sai số cho bán kính hành tinh, nhiệt độ sao, bán kính sao, `logg` và chu kỳ, bức xạ được lan truyền quanh giá trị TOI theo `S ∝ T_eff^4 R_star^(2/3) g^(-2/3) P^(-4/3)`. Các đầu vào được nhiễu độc lập, và cùng lượt nhiệt độ được dùng để tính biên vùng ở được. Tỷ lệ TESS là ước lượng theo giả định này. Hai mục tiêu TESS `700.02` và `700.04` vào danh sách bằng thông số danh nghĩa và thiếu thanh sai số cần thiết cho mô phỏng. [Kết quả vật lý chi tiết](results/habitability_comparison.json) · [Danh sách mục tiêu](results/atmospheric_targets.csv)
+
+### PCA và KMeans
+
+Log và chuẩn hóa bán kính, bức xạ, nhiệt độ sao. StandardScaler, PCA và KMeans fit trên 2.102 hành tinh `CONFIRMED` đủ điều kiện thuộc train Kepler, sau đó áp dụng cùng phép biến đổi cho cả hai danh mục. K = 2 cho silhouette cao nhất **0,3878** trong K = 2–5. Hai thành phần PCA giải thích **85,48%** phương sai trên tập fit.
+
+| Cụm | Kepler | TESS | Bán kính trung vị Kepler / TESS (R⊕) | Bức xạ trung vị Kepler / TESS (S⊕) | Nhiệt độ sao trung vị Kepler / TESS (K) |
+|---|---:|---:|---:|---:|---:|
+| 0 | 2.143 | 932 | 2,19 / 10,71 | 115,29 / 342,21 | 5.739 / 5.724 |
+| 1 | 475 | 353 | 1,87 / 2,43 | 10,10 / 21,88 | 4.406 / 3.695 |
+
+Cụm 0 nhận bức xạ trung vị lớn hơn và quanh sao nóng hơn. Trong cả hai cụm, TOI có bán kính và bức xạ trung vị lớn hơn KOI. Các con số mô tả mẫu danh mục đã được chọn quan sát.
+
+**Giới hạn của phân cụm.** Cụm 0 gộp hành tinh Kepler cỡ nhỏ (bán kính trung vị 2,19 R⊕) với hành tinh TESS cỡ lớn (10,71 R⊕). KMeans trên 3 đặc trưng này chủ yếu tách theo bức xạ và nhiệt độ sao, không tách được các nhóm hành tinh theo kích thước như sao Mộc nóng hay sub-Neptune. Silhouette 0,39 cũng cho thấy ranh giới giữa hai cụm không rõ. Nên đọc các cụm như cách mô tả hai mẫu danh mục khác nhau, không phải các loại hành tinh tách biệt. [Tọa độ PCA và cụm](results/habitability_clusters.csv) · [Biểu đồ PCA](results/habitability_pca.png)
+
+## Chạy lại và nghiệm thu
+
+Môi trường xác minh là **Python 3.14.7, Windows x64**, với các phiên bản ghim trong `requirements.txt`. Cả hai snapshot và hai manifest đã lưu trong repo. Chạy từ thư mục gốc.
 
 ```bash
 python -m pip install -r requirements.txt
-python src/run_kepler_stages.py
-```
-
-Lệnh trên dùng bản KOI, tệp chia dữ liệu và các kết quả kiểm toán, chọn mô hình đã lưu. Để tính lại các bước phát triển từ bản KOI hiện có, chạy theo thứ tự sau.
-
-```bash
 python src/create_splits.py data/raw/koi_cumulative_2026-11-25.csv
 python src/audit_columns.py
 python src/compare_models.py
 python src/compare_feature_groups.py
 python src/run_kepler_stages.py
+python src/evaluate_screening.py transfer
+python src/tess_overlap.py
+python src/compare_habitability.py
+python src/acceptance_catalog.py
+python src/acceptance_catalog.py --check
 ```
 
-Để tái lập đúng các số liệu hiện tại, dùng tệp gốc `data/raw/koi_cumulative_2026-11-25.csv` có SHA-256 `a85348f20082d24fb14d4a05a9a44c644b801998fad7cec36f8980eb1f0a69ab`. Nếu tải bản mới, lưu thành snapshot mới và sinh lại các fold trong một lần chạy riêng. Các chỉ số dòng trong tệp chia dữ liệu dựa trên thứ tự của CSV gốc. [Bảng nguồn NASA KOI Cumulative](https://exoplanetarchive.ipac.caltech.edu/docs/Kepler_KOI_docs.html)
+Lần đánh giá chính thức đã lưu `frozen_policy.json` bằng lệnh `python src/evaluate_screening.py freeze`, rồi chạy `python src/evaluate_screening.py test` một lần. Lệnh test từ chối ghi đè bản ghi đánh giá hiện có.
 
-## Tệp cần xem
-
-| Tệp | Nội dung |
-|---|---|
-| [Bảng kết quả hai phần](results/kepler_two_stage_catalog.csv) | Trạng thái danh mục, kết quả sàng lọc và đánh giá vật lý theo mã KOI |
-| [Chia dữ liệu](data/splits/cv_folds.json) | Tập test, 5 fold theo sao và mã băm của bản dữ liệu |
-| [Kiểm toán cột](results/column_audit.csv) | Tỷ lệ thiếu, AUC từng đặc trưng quan sát được và lý do giữ hoặc loại |
-| [So sánh mô hình](results/experiment_a_models.csv) và [nhóm đặc trưng](results/experiment_b_features.csv) | Kết quả CV và mức đóng góp của các nhóm dữ liệu |
-| [Thực nghiệm SNR thấp](results/low_snr_screening.csv) | Tỷ lệ giữ lại tín hiệu đã xác nhận và phát hiện tín hiệu giả theo từng fold |
-| [Danh sách ưu tiên vùng ở được](results/kepler_habitable_zone_shortlist.csv) và [đối chiếu danh mục](results/kepler_shortlist_catalog_check.csv) | Độ nhạy với sai số và sự nhất quán giữa các thông số danh mục |
-| [Kế hoạch triển khai](PLAN.md) | Các bước đánh giá cuối, kiểm tra độ bền và hoàn thiện báo cáo |
-
-Các phép đối chiếu Gaia đang ở giai đoạn thử nghiệm. Kết quả đã báo cáo dùng dữ liệu Kepler và các thông số trong danh mục KOI.
+[Bảng nghiệm thu](results/acceptance_catalog.csv) có **17.739 dòng**, một dòng cho mỗi cặp `mission` và `object_id`, gồm trạng thái gốc, SHA-256, điểm và nguồn điểm sàng lọc, đánh giá vật lý, cụm và `status_reason`. Lệnh `--check` đối chiếu toàn bộ khóa, nhãn và SHA-256 với hai snapshot, kiểm tra phạm vi đánh giá theo nhãn danh mục và lý do cho các ô trống. [Kế hoạch bàn giao](PLAN.md)

@@ -1,0 +1,15 @@
+{
+  "source_file": "toi_2026-12-09.csv",
+  "source_url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+*+from+toi+order+by+toi&format=csv",
+  "source_sha256": "0cc0b6f0dadfebc8e9fd8f327e56fac2f80b53ac1705e901cc42ac394d86ac81",
+  "signals": 8175,
+  "catalog_label_counts": {
+    "": 2,
+    "APC": 494,
+    "CP": 822,
+    "FA": 98,
+    "FP": 1322,
+    "KP": 609,
+    "PC": 4828
+  }
+}

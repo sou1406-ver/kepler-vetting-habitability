@@ -10,7 +10,7 @@ from sklearn.model_selection import GridSearchCV
 from threadpoolctl import threadpool_limits
 
 from audit_columns import load_training_data, numeric_values
-from config import FEATURE_GROUPS, LABEL_COLUMN, LABELS
+from config import FEATURE_GROUPS, LABEL_COLUMN, LABELS, LOG1P_CANDIDATES
 from pipeline import build_pipeline, model_specs
 
 
@@ -76,7 +76,7 @@ def main():
     features = tuple(name for group in FEATURE_GROUPS.values() for name in group)
     x = np.column_stack([numeric_values(rows, name) for name in features])
     y = np.asarray([LABELS[row[LABEL_COLUMN]] for row in rows])
-    configurations, best = compare_models(x, y, cv, features, tuple(audit["log1p_candidates"]), args.jobs)
+    configurations, best = compare_models(x, y, cv, features, LOG1P_CANDIDATES, args.jobs)
 
     ranked = sorted(best, key=lambda row: row["f1_mean"], reverse=True)
     leader = ranked[0]

@@ -1,4 +1,5 @@
 .deps/
+.kepler-env/
 .venv/
 venv/
 __pycache__/
