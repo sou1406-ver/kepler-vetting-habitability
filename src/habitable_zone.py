@@ -40,23 +40,35 @@ def in_zone(flux, temperature, *, optimistic=False):
     return (flux >= flux_limit(outer, temperature)) & (flux <= flux_limit(inner, temperature))
 
 
-def simulate(row, values, rng, n_draws):
+def measurement_draws(row, fields, values, rng, n_draws):
     errors = np.asarray([
-        (number(row, f"{field}_err1"), -number(row, f"{field}_err2")) for field in MEASUREMENTS
+        (number(row, f"{field}_err1"), -number(row, f"{field}_err2")) for field in fields
     ])
     if not np.isfinite(errors).all() or np.any(errors < 0) or np.any(errors.sum(axis=1) <= 0):
-        return {"uncertainty_status": "incomplete_error_bars"}
-    perturbation = rng.standard_normal((3, n_draws))
+        return None
+    perturbation = rng.standard_normal((len(fields), n_draws))
     scales = np.where(perturbation >= 0, errors[:, :1], errors[:, 1:])
-    radius, flux, temperature = np.asarray(values)[:, None] + perturbation * scales
+    return np.asarray(values)[:, None] + perturbation * scales
+
+
+def simulate(row, values, rng, n_draws, fallback=None):
+    samples = measurement_draws(row, MEASUREMENTS, values, rng, n_draws)
+    method = {}
+    if samples is None and fallback is not None:
+        samples = fallback(row, values, rng, n_draws)
+        method = {"uncertainty_method": "tess_proxy_flux"}
+    if samples is None:
+        return {"uncertainty_status": "incomplete_error_bars"}
+    radius, flux, temperature = samples
     valid = (radius > 0) & (flux > 0) & (temperature >= TEMPERATURE_RANGE[0]) & (temperature <= TEMPERATURE_RANGE[1])
     valid_fraction = float(valid.mean())
     if valid_fraction < MIN_VALID_DRAW_FRACTION:
-        return {"uncertainty_status": "too_many_out_of_domain_draws", "valid_draw_fraction": valid_fraction}
+        return {**method, "uncertainty_status": "too_many_out_of_domain_draws", "valid_draw_fraction": valid_fraction}
     radius, flux, temperature = radius[valid], flux[valid], temperature[valid]
     conservative = in_zone(flux, temperature)
     optimistic = in_zone(flux, temperature, optimistic=True)
     return {
+        **method,
         "uncertainty_status": "estimated",
         "valid_draw_fraction": valid_fraction,
         "draw_fraction_conservative_hz": float(conservative.mean()),
@@ -66,7 +78,7 @@ def simulate(row, values, rng, n_draws):
     }
 
 
-def evaluate(row, rng, n_draws):
+def evaluate(row, rng, n_draws, fallback=None):
     radius, flux, temperature = (number(row, field) for field in MEASUREMENTS)
     gravity = number(row, "koi_slogg")
     values = (radius, flux, temperature)
@@ -93,7 +105,7 @@ def evaluate(row, rng, n_draws):
         conservative_inner_flux=float(flux_limit("runaway_greenhouse", temperature)),
         nominal_conservative_hz=conservative,
         nominal_optimistic_hz=optimistic,
-        **simulate(row, values, rng, n_draws),
+        **simulate(row, values, rng, n_draws, fallback),
     )
     return record
 
