@@ -15,6 +15,18 @@ FEATURE_GROUPS = {
         "koi_dicco_msky", "koi_dikco_msky",
     ),
 }
+# Keys use KOI names, so both catalogs share one feature order and preprocessing.
+# TOI equilibrium temperatures are omitted because their temperature-to-flux relation varies.
+COMMON_FEATURES = {
+    "koi_period": ("pl_orbper", "day"),
+    "koi_duration": ("pl_trandurh", "hour"),
+    "koi_depth": ("pl_trandep", "ppm"),
+    "koi_prad": ("pl_rade", "Earth radius"),
+    "koi_insol": ("pl_insol", "Earth flux"),
+    "koi_steff": ("st_teff", "K"),
+    "koi_slogg": ("st_logg", "log10(cm/s²)"),
+    "koi_srad": ("st_rad", "solar radius"),
+}
 VETTING_COLUMNS = (
     LABEL_COLUMN, "koi_pdisposition", "koi_score", "koi_fpflag_nt", "koi_fpflag_ss",
     "koi_fpflag_co", "koi_fpflag_ec", "koi_disp_prov", "koi_comment", "koi_vet_stat",
