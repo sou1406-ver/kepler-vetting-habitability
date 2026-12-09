@@ -12,7 +12,7 @@ from threadpoolctl import threadpool_limits
 
 from audit_columns import load_training_data, numeric_values
 from compare_models import SCORING
-from config import FEATURE_GROUPS, GROUP_COLUMN, LABEL_COLUMN, LABELS, SEED
+from config import FEATURE_GROUPS, GROUP_COLUMN, LABEL_COLUMN, LABELS, LOG1P_CANDIDATES, SEED
 from pipeline import build_pipeline, model_specs
 
 
@@ -138,7 +138,7 @@ def main():
     measurements = {name: numeric_values(rows, name) for group in FEATURE_GROUPS.values() for name in group}
     name = selection["selected_model"]
     parameters = selection["best_parameters_by_model"]
-    log_columns = tuple(audit["log1p_candidates"])
+    log_columns = LOG1P_CANDIDATES
     with parallel_config(backend="threading"), threadpool_limits(limits=1):
         models = tuple(dict.fromkeys((name, "Logistic Regression")))
         comparison = list(compare_groups(models, measurements, log_columns, parameters, y, cv, args.jobs))

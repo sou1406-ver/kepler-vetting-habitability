@@ -36,7 +36,7 @@ Kết quả phân loại trên đây là kết quả CV phát triển. Tập tes
 
 ## Chạy dự án
 
-Môi trường đã kiểm tra là Python 3.12, scikit-learn 1.9.1 và XGBoost 3.4.1. Chạy các lệnh sau từ thư mục gốc của dự án.
+Môi trường chạy lại là Python **3.14.7** trên Windows x64 với các phiên bản trong `requirements.txt`. Kết quả CV và phân nhóm ứng viên trong bảng trên khớp lần chạy trong môi trường mới. Chạy các lệnh sau từ thư mục gốc của dự án.
 
 ```bash
 python -m pip install -r requirements.txt
