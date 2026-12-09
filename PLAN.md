@@ -19,6 +19,7 @@ Hai phần dùng chung bản Kepler KOI ngày 25/11/2026 và TESS TOI ngày 09/1
 - Kết quả sàng lọc ghi nguồn là CV, test, ứng viên hoặc chuyển mô hình sang TOI. Cột `status_reason` giải thích khi chưa chấm test, thiếu nhãn, chưa xác nhận, thiếu thông số hoặc đối tượng ngoài phạm vi đánh giá.
 - Đánh giá vùng ở được nhận toàn bộ KOI `CONFIRMED` và TOI `CP/KP`. Báo riêng số đủ dữ liệu, số có sai số mô phỏng và số vào danh sách ưu tiên quan sát khí quyển.
 - Báo bốn ca Kepler-452 b, Kepler-441 b, Kepler-186 f và Kepler-1649 b ở vùng xem thủ công cùng ngưỡng theo fold, chu kỳ và SNR.
+- Kết quả Kepler → TESS báo chính trên TOI có nhãn không nằm trên sao KOI (ghép tọa độ 5″, [tess_kepler_overlap.csv](results/tess_kepler_overlap.csv)), kèm kết quả trên toàn bộ TOI có nhãn để đối chiếu.
 - Tập test Kepler 1.519 tín hiệu có bản ghi đánh giá một lần gắn với SHA-256 của chính sách đã khóa. Các lần kiểm tra bàn giao đọc kết quả đã lưu.
 
 ## Mở rộng

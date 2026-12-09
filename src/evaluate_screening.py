@@ -231,7 +231,10 @@ def evaluate_transfer(args, train, y, cv, policy):
                             "screening_action": action, "screening_evidence": evidence})
     write_rows(args.results_dir / "tess_screening_predictions.csv", predictions, tuple(predictions[0]))
     write_json(args.results_dir / "kepler_tess_transfer.json", report)
-    print(json.dumps(report, indent=2))
+    # TOIs on Kepler KOI stars are not independent of the Kepler training set: report metrics without them too.
+    from tess_overlap import run as add_overlap
+    report = add_overlap(args.raw_dir, args.results_dir, args.split)
+    print(json.dumps(report, indent=2, ensure_ascii=False))
 
 
 def main():

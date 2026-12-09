@@ -49,7 +49,8 @@ Các đơn vị khớp trực tiếp. Bộ chung loại chẩn đoán điểm �
 | CV Kepler, G1–G3 | 6.068 | 0,9518 | 0,9889 |
 | CV Kepler, 8 đặc trưng chung | 6.068 | 0,9226 | 0,9778 |
 | Test Kepler, đầy đủ G1–G4 | 1.519 | 0,9825 | 0,9977 |
-| Kepler → TESS, 8 đặc trưng chung | 2.851 | 0,7313 | 0,8158 |
+| Kepler → TESS, 8 đặc trưng chung, mọi TOI có nhãn | 2.851 | 0,7313 | 0,8158 |
+| Kepler → TESS, bỏ 113 TOI nằm trên sao KOI | 2.738 | 0,7368 | 0,8240 |
 
 Các hàng CV trung bình theo 5 fold giữ các tín hiệu cùng `kepid` trong một fold. Tiền xử lý fit trong fold. Mô hình đầy đủ và ngưỡng được khóa trong [frozen_policy.json](results/frozen_policy.json) trước lần đánh giá test. Hai ngưỡng hành động là 0,0831671953201294 và 0,9855985045433044. F1 và ma trận nhầm lẫn nhị phân dùng ngưỡng 0,5. [Kết quả so sánh đặc trưng](results/experiment_b_features.csv)
 
@@ -62,7 +63,11 @@ Test gồm 1.519 tín hiệu từ 1.335 sao. Ma trận nhị phân có hàng là
 
 Tỷ lệ xem thủ công là **77/1.519 (5,07%)**. Tỷ lệ hành tinh đã xác nhận bị gắn cờ là **7/550 (1,27%)**. Ở nhóm SNR ≤ 15,4, hệ thống gắn nhầm 3/76 tín hiệu xác nhận, so với 4/474 ở nhóm SNR cao hơn. JSON chi tiết có tử số và mẫu số của cả bốn cờ `koi_fpflag_*`. Một tín hiệu có thể mang nhiều cờ. [Kết quả test và bootstrap](results/kepler_test_metrics.json)
 
-Chạy lại trong môi trường sạch tái lập kết quả phát triển Kepler. CV gắn cờ đúng 3.538/3.870 tín hiệu giả và gắn nhầm 17/2.198 tín hiệu xác nhận. Trong 1.977 ứng viên, 453 được ưu tiên theo dõi, 629 cần xem thủ công và 895 bị gắn cờ. Mô hình chuyển sang TESS dùng cặp ngưỡng riêng lấy từ OOF Kepler của 8 đặc trưng chung. Trên 2.851 TOI có nhãn, mô hình gắn cờ 276/1.420 tín hiệu lớp 1, gắn nhầm 18/1.431 tín hiệu lớp 0 và đưa **2.128/2.851 (74,64%)** vào diện xem thủ công. Đây là kết quả trên toàn bộ TOI có nhãn, gồm cả các hành tinh đã biết `KP`. Hai danh mục có thể chứa cùng mục tiêu thiên văn. [Kết quả chuyển mô hình](results/kepler_tess_transfer.json)
+Chạy lại trong môi trường sạch tái lập kết quả phát triển Kepler. CV gắn cờ đúng 3.538/3.870 tín hiệu giả và gắn nhầm 17/2.198 tín hiệu xác nhận. Trong 1.977 ứng viên, 453 được ưu tiên theo dõi, 629 cần xem thủ công và 895 bị gắn cờ. Mô hình chuyển sang TESS dùng cặp ngưỡng riêng lấy từ OOF Kepler của 8 đặc trưng chung. Trên 2.851 TOI có nhãn, mô hình gắn cờ 276/1.420 tín hiệu lớp 1, gắn nhầm 18/1.431 tín hiệu lớp 0 và đưa **2.128/2.851 (74,64%)** vào diện xem thủ công. [Kết quả chuyển mô hình](results/kepler_tess_transfer.json)
+
+**Trùng mục tiêu giữa hai danh mục.** Ghép theo tọa độ (bán kính 5″), 123 TOI nằm trên sao của KOI. Trong đó 113 TOI có nhãn, và 105 trùng cả hành tinh (chu kỳ lệch ≤ 1%), phần lớn là hành tinh Kepler được TESS quan sát lại (`KP / CONFIRMED`: 99). Các TOI này không độc lập với dữ liệu huấn luyện. Bỏ chúng đi, F1 đổi từ 0,7313 lên 0,7368 và AP từ 0,8158 lên 0,8240, nên phần trùng không làm kết quả chuyển mô hình đẹp hơn thực tế. Kết quả chính của Kepler → TESS là hàng **bỏ 113 TOI trên sao KOI**. [Danh sách trùng](results/tess_kepler_overlap.csv)
+
+**Vì sao 75% TOI phải xem thủ công.** Hai ngưỡng được chọn để giữ 99% mỗi lớp trên OOF Kepler. Với 8 đặc trưng chung, điểm của hai lớp chồng lên nhau nhiều hơn, nên ngay trong CV Kepler đã có **2.770/6.068 (45,65%)** tín hiệu rơi vào vùng xem thủ công. Trên TESS (bỏ phần trùng), tỷ lệ này tăng lên **2.041/2.738 (74,54%)**. Mô hình đầy đủ G1–G4 chỉ đưa 432/6.068 (7,12%) vào vùng này. Như vậy, tăng từ 7,12% lên 45,65% là do chỉ còn 8 đặc trưng chung (mất G4 và các cột TESS không có), còn tăng từ 45,65% lên 74,54% là do khác biệt giữa hai kính. Hai ngưỡng học trên Kepler vì vậy gần như không sàng lọc được TESS: chỉ 275/1.413 tín hiệu giả bị gắn cờ. Dùng cho TESS cần hiệu chỉnh lại ngưỡng trên dữ liệu TESS có nhãn.
 
 Bốn hành tinh nhỏ thuộc danh sách ưu tiên quan sát khí quyển rơi vào vùng xem thủ công trong CV Kepler.
 
@@ -96,7 +101,9 @@ Log và chuẩn hóa bán kính, bức xạ, nhiệt độ sao. StandardScaler, 
 | 0 | 2.143 | 932 | 2,19 / 10,71 | 115,29 / 342,21 | 5.739 / 5.724 |
 | 1 | 475 | 353 | 1,87 / 2,43 | 10,10 / 21,88 | 4.406 / 3.695 |
 
-Cụm 0 nhận bức xạ trung vị lớn hơn và quanh sao nóng hơn. Trong cả hai cụm, TOI có bán kính và bức xạ trung vị lớn hơn KOI. Các con số mô tả mẫu danh mục đã được chọn quan sát. [Tọa độ PCA và cụm](results/habitability_clusters.csv) · [Biểu đồ PCA](results/habitability_pca.png)
+Cụm 0 nhận bức xạ trung vị lớn hơn và quanh sao nóng hơn. Trong cả hai cụm, TOI có bán kính và bức xạ trung vị lớn hơn KOI. Các con số mô tả mẫu danh mục đã được chọn quan sát.
+
+**Giới hạn của phân cụm.** Cụm 0 gộp hành tinh Kepler cỡ nhỏ (bán kính trung vị 2,19 R⊕) với hành tinh TESS cỡ lớn (10,71 R⊕). KMeans trên 3 đặc trưng này chủ yếu tách theo bức xạ và nhiệt độ sao, không tách được các nhóm hành tinh theo kích thước như sao Mộc nóng hay sub-Neptune. Silhouette 0,39 cũng cho thấy ranh giới giữa hai cụm không rõ. Nên đọc các cụm như cách mô tả hai mẫu danh mục khác nhau, không phải các loại hành tinh tách biệt. [Tọa độ PCA và cụm](results/habitability_clusters.csv) · [Biểu đồ PCA](results/habitability_pca.png)
 
 ## Chạy lại và nghiệm thu
 
@@ -110,6 +117,7 @@ python src/compare_models.py
 python src/compare_feature_groups.py
 python src/run_kepler_stages.py
 python src/evaluate_screening.py transfer
+python src/tess_overlap.py
 python src/compare_habitability.py
 python src/acceptance_catalog.py
 python src/acceptance_catalog.py --check

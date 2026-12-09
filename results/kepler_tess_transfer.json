@@ -100,5 +100,92 @@
     "manual_review": 4162,
     "flag_likely_false_positive": 443,
     "prioritize_follow_up": 717
+  },
+  "tess_kepler_overlap": {
+    "match_radius_arcsec": 5.0,
+    "period_tolerance": 0.01,
+    "tois_on_kepler_stars": 123,
+    "labelled_tois_on_kepler_stars": 113,
+    "labelled_same_planet": 105,
+    "by_tess_and_kepler_label": {
+      "FP / kh\u00e1c h\u00e0nh tinh": 2,
+      "FP / CANDIDATE": 1,
+      "FP / CONFIRMED": 1,
+      "FP / FALSE POSITIVE": 3,
+      "KP / kh\u00e1c h\u00e0nh tinh": 6,
+      "KP / CONFIRMED": 99,
+      "KP / FALSE POSITIVE": 1,
+      "PC / CANDIDATE": 6,
+      "PC / CONFIRMED": 2,
+      "PC / FALSE POSITIVE": 2
+    }
+  },
+  "tess_labelled_independent": {
+    "f1": 0.7368421052631579,
+    "ap": 0.8239730668461809,
+    "binary_confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "binary_confusion_matrix": [
+      [
+        1034,
+        291
+      ],
+      [
+        419,
+        994
+      ]
+    ],
+    "actions_by_class": {
+      "CONFIRMED": {
+        "prioritize_follow_up": 344,
+        "manual_review": 964,
+        "flag_likely_false_positive": 17
+      },
+      "FALSE POSITIVE": {
+        "prioritize_follow_up": 61,
+        "manual_review": 1077,
+        "flag_likely_false_positive": 275
+      }
+    },
+    "confirmed_flagged": 17,
+    "confirmed_total": 1325,
+    "manual_review_rate": 0.7454346238130022,
+    "signals": 2738
+  },
+  "tess_labelled_on_kepler_stars": {
+    "f1": 0.32432432432432434,
+    "ap": 0.5431475029036005,
+    "binary_confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "binary_confusion_matrix": [
+      [
+        82,
+        24
+      ],
+      [
+        1,
+        6
+      ]
+    ],
+    "actions_by_class": {
+      "CONFIRMED": {
+        "prioritize_follow_up": 24,
+        "manual_review": 81,
+        "flag_likely_false_positive": 1
+      },
+      "FALSE POSITIVE": {
+        "prioritize_follow_up": 0,
+        "manual_review": 6,
+        "flag_likely_false_positive": 1
+      }
+    },
+    "confirmed_flagged": 1,
+    "confirmed_total": 106,
+    "manual_review_rate": 0.7699115044247787,
+    "signals": 113
   }
 }
