@@ -115,6 +115,32 @@ TreeSHAP dùng cả 29 cột sau bước lọc và biến đổi `log1p` của p
 |---:|---:|---:|---:|
 | 31.781% | 11.0317% | 26.7131% | 30.4742% |
 
+#### Nguy cơ rò rỉ nhãn gián tiếp từ G4 và dữ liệu thiếu
+
+**Mô hình có thể học lại một phần quy trình sàng lọc của Kepler.** G4 gồm bảy phép đo về tâm sáng và điểm ảnh. Kepler cũng dùng độ lệch tâm sáng và độ bất định của phép đo để đánh giá tín hiệu có xuất phát từ sao mục tiêu hay không. [Chính sách đã khóa](results/frozen_policy.json) loại toàn bộ cờ `koi_fpflag_*` khỏi đầu vào, nhưng các phép đo G4 vẫn có thể phản ánh tiêu chí dùng để gán nhãn. Xem [mô tả các cột KOI của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_kepcandidate_columns.html) và [Centroid Robovetter, mục 3.6](https://exoplanetarchive.ipac.caltech.edu/docs/KSCI-19115-001.pdf#page=14).
+
+**Mối liên hệ với cờ lệch tâm sáng.** Phân tích chỉ dùng 6.068 dòng thuộc `train_indices` trong [split cố định](data/splits/cv_folds.json). Trong 3.870 ca `FALSE POSITIVE`, có 1.507 ca (38,94%) mang cờ `koi_fpflag_co`. Trong đó, 410 ca chỉ có cờ này trong bốn cờ `koi_fpflag_*`. Không có ca nào trong 2.198 ca `CONFIRMED` mang cờ này.
+
+Để kiểm tra mức liên hệ, nhóm dùng trực tiếp từng độ lệch làm điểm xếp hạng, bỏ các dòng thiếu phép đo tương ứng. Hai cột dưới đây trả lời hai câu hỏi khác nhau và không cần huấn luyện thêm mô hình.
+
+| Đặc trưng | AUC phân biệt có và không có cờ tâm sáng trong các ca giả | AUC phân biệt giả và thật khi chỉ xét các ca không có cờ tâm sáng |
+|---|---:|---:|
+| `koi_dikco_msky` | 0,9092 (3.505 ca) | 0,5106 (4.310 ca) |
+| `koi_dicco_msky` | 0,8772 (3.491 ca) | 0,5243 (4.301 ca) |
+
+Hai độ lệch phân biệt khá rõ các ca giả có cờ tâm sáng. Khi chỉ xét những ca không có cờ này, AUC của từng độ lệch gần 0,5. Kết quả cho thấy hai phép đo liên hệ chặt với một tiêu chí sàng lọc cụ thể. Các AUC này không đo hiệu năng của XGBoost.
+
+**Dữ liệu thiếu cũng mang thông tin về nhãn.** [Pipeline XGBoost](src/pipeline.py) giữ lại giá trị thiếu. Mô hình có thể dựa vào việc một phép đo có sẵn hay không để phân loại. Tỷ lệ dưới đây tính riêng trong từng lớp, hàng thứ hai là tập con của hàng thứ nhất.
+
+| Tình trạng G4 trên tập train | CONFIRMED (2.198) | FALSE POSITIVE (3.870) |
+|---|---:|---:|
+| Thiếu ít nhất một cột | 117 (5,32%) | 789 (20,39%) |
+| Thiếu cả bảy cột | 8 (0,36%) | 224 (5,79%) |
+
+Trong 232 ca thiếu toàn bộ G4, **224 ca (96,55%) là tín hiệu giả** và 221 ca thiếu cả mã đợt xử lý `koi_tce_delivname`. Ngay cả khi chỉ xét cùng đợt `q1_q17_dr25_tce`, tỷ lệ thiếu ít nhất một cột vẫn là 17,01% ở lớp giả và 4,99% ở lớp đã xác nhận. Vì vậy, việc loại cột metadata chưa loại trừ khả năng mô hình học được dấu vết của quy trình xử lý.
+
+**Giới hạn diễn giải.** Trong [thí nghiệm so sánh nhóm đặc trưng](results/experiment_b_features.csv), F1 trung bình qua 5 fold tăng từ **0,9518** với G1–G3 lên **0,9824** khi thêm G4. Chênh lệch này chưa tách được đóng góp của phép đo vật lý và của tình trạng thiếu dữ liệu. Nếu G4 đã có trước khi sàng lọc, dùng các phép đo này phù hợp với bài toán hỗ trợ đánh giá KOI. [Danh mục tích lũy của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/PurposeOfKOITable.html) có thể lấy nhãn và thông số từ các đợt khác nhau. Dữ liệu hiện có chưa xác minh được thời điểm từng phép đo G4 trở nên khả dụng cho từng KOI, nên chưa thể kết luận có rò rỉ nhãn hay loại trừ hoàn toàn nguy cơ này.
+
 #### Những tín hiệu cần xem lại
 
 Bảng gồm cả 7 ca đã xác nhận bị gắn cờ, 5 trong 9 tín hiệu giả được ưu tiên có điểm thấp nhất và 3 trong 77 ca xem thủ công gần 0.5 nhất. Xem thủ công là hành động chuyển cho người đánh giá, chưa phải kết luận sai.
