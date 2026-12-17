@@ -35,7 +35,16 @@ def make_features(global_view, local_view):
 
 
 def load_data(path):
-    keys = ["global_view", "local_view", "y", "kepid", "tce_id", "av_training_set", "tce_plnt_num"]
+    keys = [
+        "global_view",
+        "local_view",
+        "y",
+        "kepid",
+        "tce_id",
+        "av_training_set",
+        "tce_plnt_num",
+        "tce_period",
+    ]
     with np.load(path, allow_pickle=False) as f:
         missing = set(keys) - set(f.files)
         if missing:
@@ -45,6 +54,9 @@ def load_data(path):
     if manifest.get("is_complete") is False:
         raise ValueError("Dữ liệu chưa hoàn tất (is_complete=False).")
     n = len(data["y"])
+    periods = data["tce_period"]
+    if periods.shape != (n,) or not np.isfinite(periods).all() or np.any(periods <= 0):
+        raise ValueError("Expected one finite positive tce_period per TCE")
     labels = data["av_training_set"].astype(str)
     if data["global_view"].shape != (n, 2001) or data["local_view"].shape != (n, 201):
         raise ValueError("global_view phải (N,2001), local_view phải (N,201).")

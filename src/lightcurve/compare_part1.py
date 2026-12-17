@@ -1,7 +1,8 @@
 """Compare stored scores on the intersection of the two holdouts, using KOI labels."""
 
 import csv
-from collections import Counter
+from collections import Counter, defaultdict
+from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +34,36 @@ def ranking(y, score):
     )
 
 
+PERIOD_LIMIT = Decimal("0.01")
+
+
+def match_candidates(item, period, candidates):
+    """Try the ordinal first, then a unique period match on the same star."""
+    number = int(item["tce_plnt_num"])
+    direct, compatible = [], []
+    rejected = 0
+    # Decimal keeps the inclusive 1% boundary exact for catalog values.
+    period = Decimal(str(period))
+    if not period.is_finite() or period <= 0:
+        raise ValueError(f"Invalid TCE period for {item['tce_id']}")
+    for obj in candidates:
+        ordinal = obj["koi_tce_plnt_num"].strip()
+        same = bool(ordinal) and int(ordinal) == number
+        koi_period = Decimal(obj["koi_period"].strip() or "NaN")
+        if not koi_period.is_finite() or koi_period <= 0:
+            continue
+        error = abs(koi_period - period) / period
+        if error <= PERIOD_LIMIT:
+            compatible.append((obj, float(error)))
+            if same:
+                direct.append((obj, float(error)))
+        elif same:
+            rejected += 1
+    if direct:
+        return direct, "number", rejected
+    return compatible if len(compatible) == 1 else [], "period", rejected
+
+
 def main(argv=None):
     p = parser(__doc__)
     p.add_argument("--koi-split", type=Path, default=KOI_SPLIT)
@@ -59,41 +90,50 @@ def main(argv=None):
     saved = read_rows(args.koi_predictions)
     if len(saved) != len(holdout) or {r["object_id"] for r in saved} != holdout.keys():
         raise ValueError("Unexpected KOI holdout IDs")
-    tce = {}
+    by_star = defaultdict(list)
+    for obj in holdout.values():
+        by_star[int(obj["kepid"])].append(obj)
+    scores = {r["object_id"]: float(r["screening_score"]) for r in saved}
+    with np.load(args.npz, allow_pickle=False) as data:
+        periods = dict(zip(data["tce_id"], data["tce_period"], strict=True))
+    seen = set()
     test_stars = set(split["stars"]["test"])
-    for row in read_rows(predictions):
-        key = int(row["kepid"]), int(row["tce_plnt_num"])
-        if key in tce or key[0] not in test_stars or any(row[k] != v for k, v in hashes.items()):
-            raise ValueError(f"Duplicate or invalid prediction {key}")
-        tce[key] = row
     rows = []
     matches = Counter()
-    for pred in saved:
-        obj = holdout[pred["object_id"]]
-        num = obj["koi_tce_plnt_num"].strip()
-        if not num:
-            continue
-        key = int(obj["kepid"]), int(num)
-        if key not in tce:
-            continue
-        item = tce[key]
-        matches[item["tce_id"]] += 1
-        s1 = float(pred["screening_score"])
-        s2 = 1 - float(item["p_planet"])
-        rows.append(
-            dict(
-                kepoi_name=obj["kepoi_name"],
-                kepid=key[0],
-                tce_plnt_num=key[1],
-                tce_id=item["tce_id"],
-                koi_disposition=obj["koi_disposition"],
-                av_training_set=item["av_training_set"],
-                y_true={"CONFIRMED": 0, "FALSE POSITIVE": 1}[obj["koi_disposition"]],
-                screening_score=s1,
-                score_lightcurve_fp=s2,
-                disagree=(s1 > 0.5) != (s2 > 0.5),
+    rejected = 0
+    for row in read_rows(predictions):
+        key = int(row["kepid"]), int(row["tce_plnt_num"])
+        if key in seen or key[0] not in test_stars or any(row[k] != v for k, v in hashes.items()):
+            raise ValueError(f"Duplicate or invalid prediction {key}")
+        seen.add(key)
+        period = periods[row["tce_id"]]
+        pairs, method, dropped = match_candidates(row, period, by_star[key[0]])
+        rejected += dropped
+        for obj, error in pairs:
+            matches[row["tce_id"]] += 1
+            s1 = scores[obj["kepoi_name"]]
+            s2 = 1 - float(row["p_planet"])
+            rows.append(
+                dict(
+                    kepoi_name=obj["kepoi_name"],
+                    kepid=key[0],
+                    tce_plnt_num=key[1],
+                    tce_id=row["tce_id"],
+                    koi_tce_plnt_num=obj["koi_tce_plnt_num"],
+                    tce_period=float(period),
+                    koi_period=obj["koi_period"],
+                    relative_period_error=error,
+                    match_by=method,
+                    koi_disposition=obj["koi_disposition"],
+                    av_training_set=row["av_training_set"],
+                    y_true={"CONFIRMED": 0, "FALSE POSITIVE": 1}[obj["koi_disposition"]],
+                    screening_score=s1,
+                    score_lightcurve_fp=s2,
+                    disagree=(s1 > 0.5) != (s2 > 0.5),
+                )
             )
-        )
+    if not rows:
+        raise ValueError("No KOI matches within 1%")
     for row in rows:
         row["matched_koi_count"] = matches[row["tce_id"]]
     y = np.array([r["y_true"] for r in rows])
@@ -108,6 +148,10 @@ def main(argv=None):
         positive="FALSE POSITIVE",
         distinct_tce=len(matches),
         shared_tce=sum(n > 1 for n in matches.values()),
+        matched_by_number=sum(r["match_by"] == "number" for r in rows),
+        matched_by_period=sum(r["match_by"] == "period" for r in rows),
+        rejected_period_mismatch=rejected,
+        period_tolerance=float(PERIOD_LIMIT),
         rule="score > 0.5",
         disagreements=len(disagreements),
         examples=disagreements[:5],

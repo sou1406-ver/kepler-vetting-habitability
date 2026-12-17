@@ -27,11 +27,14 @@ def fixture(root):
     for star in ids:
         for num, label in enumerate(("PC", "AFP" if star % 2 else "NTP"), 1):
             key = f"{star:09d}_{num:02d}"
+            period = 5.0 if num == 1 else 8.0
             if star < 100075:
                 koi.append(
                     dict(
                         kepid=star,
-                        koi_tce_plnt_num=num,
+                        # A changed ordinal at exactly 1%, and a wrong period at the same ordinal.
+                        koi_tce_plnt_num=3 if (star, num) == (100060, 1) else num,
+                        koi_period={(100060, 1): 5.05, (100061, 2): 8.081}.get((star, num), period),
                         kepoi_name=key,
                         koi_disposition="CONFIRMED" if num == 1 else "FALSE POSITIVE",
                     )
@@ -40,11 +43,11 @@ def fixture(root):
                     pred.append(dict(object_id=key, screening_score=float(rng.random())))
             tces.append(
                 dict(
-                    rowid=len(tces),
+                    rowid=f"DR24_{len(tces)}",
                     kepid=star,
                     tce_plnt_num=num,
                     av_training_set=label,
-                    tce_period=5.0,
+                    tce_period=period,
                     tce_time0bk=1.0,
                     tce_duration=4.0,
                 )
@@ -152,6 +155,8 @@ def main():
         assert not (root / "views.npz").exists()
         star.with_suffix(".hold").rename(star)
         run(root, "merge", *merge)
+        with np.load(root / "views.npz") as views:
+            np.testing.assert_array_equal(views["tce_period"], np.where(views["tce_plnt_num"] == 1, 5.0, 8.0))
         run(root, "make_split", *data)
         run(root, "make_split", *data, fail="FileExistsError")
         split = read(root / "data/splits/lightcurve_split.json")
@@ -167,7 +172,17 @@ def main():
         run(root, "evaluate_test", *data, fail="FileExistsError")
         run(root, "compare_part1", *data)
         run(root, "compare_part1", *data, fail="FileExistsError")
-        assert read(out / "compare_part1.json")["n"] == 30
+        comparison = read(out / "compare_part1.json")
+        assert comparison["n"] == 29
+        assert comparison["matched_by_number"] == 28
+        assert comparison["matched_by_period"] == comparison["rejected_period_mismatch"] == 1
+        with (out / "compare_part1.csv").open(encoding="utf8") as f:
+            pairs = {r["kepoi_name"]: r for r in csv.DictReader(f)}
+        assert len(pairs) == 29 and "000100061_02" not in pairs
+        recovered = pairs["000100060_01"]
+        assert recovered["match_by"] == "period" and recovered["koi_tce_plnt_num"] == "3"
+        assert recovered["tce_plnt_num"] == "1" and float(recovered["relative_period_error"]) == 0.01
+        assert all(float(r["relative_period_error"]) <= 0.01 for r in pairs.values())
         assert read(out / "test_metrics.json")["bootstrap"]["valid"] == 1000
         for path in out.iterdir():
             if path.name == "pilot_manifest.json":

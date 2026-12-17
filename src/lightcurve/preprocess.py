@@ -137,7 +137,8 @@ def load_catalog(path, seed=123):
         ["rowid", "kepid", "tce_plnt_num", "tce_period", "tce_time0bk", "tce_duration"],
     ].copy()
     df["av_training_set"] = lab[df.index]
-    df = df.astype({"rowid": "int64", "kepid": "int64", "tce_plnt_num": "int64"})
+    # NASA TAP can return alphanumeric row IDs. They are metadata, not features.
+    df = df.astype({"rowid": str, "kepid": "int64", "tce_plnt_num": "int64"})
     df["tce_id"] = [f"{k:09d}_{n:02d}" for k, n in zip(df.kepid, df.tce_plnt_num)]
 
     stars = np.sort(df.kepid.unique())
