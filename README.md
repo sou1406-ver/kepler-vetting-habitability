@@ -1,23 +1,24 @@
-# Kepler Vetting and Habitability
+# Phát hiện tín hiệu ngoại hành tinh giả trong dữ liệu Kepler
 
-Dự án dùng cùng hai bản dữ liệu từ NASA Exoplanet Archive để sàng lọc tín hiệu quá cảnh và chọn mục tiêu nghiên cứu khí quyển. Kepler KOI là bộ huấn luyện. TESS TOI dùng để đánh giá khả năng chuyển mô hình sang kính khác. Phần vùng ở được áp dụng cùng quy tắc vật lý cho hai danh mục.
+Khi độ sáng của một ngôi sao giảm theo chu kỳ, làm thế nào để biết tín hiệu đó có đáng theo dõi? Đề tài dùng hai nguồn thông tin để sàng lọc tín hiệu quá cảnh. Một mô hình đọc các thông số NASA đã trích xuất. Mô hình còn lại học từ hình dạng đường cong ánh sáng.
 
-```mermaid
-flowchart LR
-    KOI[Kepler KOI] --> Train[Huấn luyện XGBoost theo kepid]
-    Train --> KOITest[Test Kepler đã cố định]
-    Train --> Shared[Mô hình 8 đặc trưng chung]
-    Shared --> TOITest[Đánh giá trên TESS TOI]
-    KOI --> Confirmed[KOI CONFIRMED]
-    TOI[TESS TOI] --> Known[TOI CP hoặc KP]
-    Confirmed --> HZ[Vùng ở được và phân cụm]
-    Known --> HZ
-    KOITest --> Catalog[Bảng nghiệm thu]
-    TOITest --> Catalog
-    HZ --> Catalog
-```
+| Hướng tiếp cận | Đầu vào | Lớp dương khi đánh giá | Trạng thái |
+|---|---|---|---|
+| [Phần 1 · Dữ liệu bảng](#koi) | 29 đặc trưng Kepler KOI | Tín hiệu giả (`FALSE POSITIVE`) | Đã khóa và đánh giá |
+| [Chuyển sang TESS](#tess) | 8 đặc trưng chung giữa hai kính | Tín hiệu giả hoặc báo động giả (`FP/FA`) | Đã đánh giá |
+| [Phần 2 · Đường cong ánh sáng](#dr24) | Kepler TCE DR24, hai chuỗi độ sáng theo pha | Ứng viên hành tinh (`PC`) | Đã kiểm tra bằng dữ liệu giả, chờ kết quả thật |
 
-## Dữ liệu
+**Trên 1.519 tín hiệu Kepler chưa dùng để huấn luyện**, mô hình bảng đạt F1 **0,9825** và AP **0,9977**. Chính sách sàng lọc gắn cờ 909/969 tín hiệu giả, gắn cờ nhầm 7/550 hành tinh đã xác nhận và chuyển 77 ca cho người đánh giá.
+
+[Kiểm tra kết quả đã lưu](#kiem-tra) · [Rủi ro rò rỉ nhãn](#g4) · [Ghép hai danh mục](#doi-chieu) · [Chạy trên Modal](#modal) · [Chạy cục bộ](#local) · [Phụ lục khí quyển](#phu-luc)
+
+<a id="koi"></a>
+
+## Phần 1 · Sàng lọc bằng thông số Kepler KOI
+
+### Dữ liệu và nhãn
+
+Mỗi dòng là một tín hiệu. Một sao có thể có nhiều tín hiệu, nên nhóm chia tập theo mã sao `kepid`. Chỉ các dòng KOI có nhãn 0 hoặc 1 được dùng để huấn luyện và đánh giá. Nhóm chấm điểm riêng cho 1.977 ứng viên chưa có kết luận. TESS chỉ dùng để kiểm tra khả năng chuyển mô hình sang kính khác.
 
 | Nhóm sàng lọc | [Kepler KOI](data/raw/koi_cumulative_2026-11-25.csv) · 25/11/2026 | Số dòng | [TESS TOI](data/raw/toi_2026-12-09.csv) · 09/12/2026 | Số dòng |
 |---|---|---:|---|---:|
@@ -27,9 +28,66 @@ flowchart LR
 | Chưa có nhãn | — | 0 | — | 2 |
 | **Tổng cộng** | | **9.564** | | **8.175** |
 
-Nhãn 0 gồm KOI `CONFIRMED` và TOI `CP/KP`. Nhãn 1 gồm KOI `FALSE POSITIVE` và TOI `FP/FA`. Gộp `FA` vào lớp 1 để đo khả năng gắn cờ cả báo động giả lẫn dương tính giả. `PC/APC` là ứng viên. Hai TOI thiếu nhãn được giữ trong bảng nghiệm thu và được chấm điểm sàng lọc, nằm ngoài mẫu tính chỉ số. Xem [SHA-256 của KOI và split](data/splits/cv_folds.json) và [SHA-256 của TOI](data/raw/toi_snapshot.json).
+Hai TOI thiếu nhãn vẫn có điểm trong bảng nghiệm thu và được loại khỏi phép tính chỉ số. Có thể đối chiếu nguồn dữ liệu qua [mã SHA-256 và cách chia KOI](data/splits/cv_folds.json) cùng [thông tin bản TOI](data/raw/toi_snapshot.json).
 
-### Đặc trưng chung
+### Chọn mô hình
+
+`StratifiedGroupKFold` với seed 42 tách 6.068 tín hiệu để phát triển mô hình và 1.519 tín hiệu để kiểm tra cuối cùng. Trong 5 lượt kiểm định chéo, mọi tín hiệu cùng sao ở chung một fold. Mỗi lượt chỉ học cách tiền xử lý từ phần huấn luyện của lượt đó.
+
+| Mô hình | F1 trung bình | AP trung bình |
+|---|---:|---:|
+| XGBoost | 0,9824 | 0,9968 |
+| Random Forest | 0,9767 | 0,9954 |
+| SVM | 0,9757 | 0,9957 |
+| Logistic Regression | 0,9604 | 0,9917 |
+| Dummy | 0,7788 | 0,6378 |
+
+F1 cân bằng độ chính xác của các dự đoán dương và tỷ lệ phát hiện lớp dương. AP (Average Precision) đánh giá cách mô hình xếp hạng tín hiệu qua nhiều ngưỡng. XGBoost có F1 cao nhất. Nhóm khóa cấu hình 800 cây, độ sâu tối đa 6 và tốc độ học 0,1 trước khi đánh giá tập test.
+
+[Xem 5 fold của từng mô hình](results/experiment_a_models.csv) · [Cấu hình và ngưỡng đã khóa](results/frozen_policy.json)
+
+### Một điểm số, hai cách ra quyết định
+
+**Phân loại nhị phân.** Điểm `screening_score` lớn hơn 0,5 được tính là tín hiệu giả. Ma trận dưới đây dùng hàng cho nhãn gốc, cột cho dự đoán.
+
+| Nhãn gốc | Dự đoán đã xác nhận | Dự đoán giả |
+|---|---:|---:|
+| CONFIRMED | 530 | 20 |
+| FALSE POSITIVE | 14 | 955 |
+
+Tập test gồm 1.335 sao. Khi lấy mẫu lại theo sao 2.000 lần, khoảng tin cậy 95% của F1 là **0,9759–0,9882** và của AP là **0,9962–0,9989**. [Chỉ số và khoảng tin cậy](results/kepler_test_metrics.json) · [Điểm từng KOI](results/kepler_test_predictions.csv)
+
+**Sàng lọc để theo dõi.** Nhóm chọn hai ngưỡng trên điểm ngoài fold của tập train, với mục tiêu giữ 99% mỗi lớp khỏi hành động đối nghịch. Điểm dưới 0,0831671953201294 được ưu tiên theo dõi. Điểm trên 0,9855985045433044 bị gắn cờ nghi giả. Khoảng giữa, kể cả hai đầu mút, được chuyển cho người đánh giá.
+
+| Nhóm tín hiệu | Ưu tiên theo dõi | Xem thủ công | Gắn cờ nghi giả |
+|---|---:|---:|---:|
+| CONFIRMED · test | 517 | 26 | 7 |
+| FALSE POSITIVE · test | 9 | 51 | 909 |
+| CANDIDATE · chưa có nhãn kết luận | 453 | 629 | 895 |
+
+Vì ngưỡng gắn cờ cao hơn 0,5, chỉ **7 trong 20** hành tinh bị phân loại sai nhận cờ nghi giả. Tỷ lệ xem thủ công trên test là **77/1.519 (5,07%)**. Các hành động với ứng viên chưa có nhãn chỉ thể hiện thứ tự ưu tiên quan sát. [Danh sách ứng viên và kết quả ngoài fold](results/kepler_two_stage_summary.json)
+
+![Số tín hiệu Kepler theo nhãn gốc và ba hành động sàng lọc](results/report/figures/action_breakdown_test.png)
+
+<a id="tess"></a>
+
+### Chuyển mô hình từ Kepler sang TESS
+
+**Khoảng ba phần tư tín hiệu TESS cần xem thủ công** khi áp dụng các ngưỡng học trên Kepler. Để hiểu mức giảm hiệu năng, trước tiên có thể so sánh các bộ đặc trưng trên cùng tập Kepler, sau đó so sánh hai kính với cùng 8 đặc trưng.
+
+| Đánh giá | Số dòng | F1 | AP |
+|---|---:|---:|---:|
+| CV Kepler, đầy đủ G1–G4 | 6.068 | 0,9824 ± 0,0031 | 0,9968 |
+| CV Kepler, G1–G3 | 6.068 | 0,9518 | 0,9889 |
+| CV Kepler, 8 đặc trưng chung | 6.068 | 0,9226 | 0,9778 |
+| Test Kepler, đầy đủ G1–G4 | 1.519 | 0,9825 | 0,9977 |
+| Kepler → TESS, 8 đặc trưng chung, mọi TOI có nhãn | 2.851 | 0,7313 | 0,8158 |
+| Kepler → TESS, bỏ 113 TOI nằm trên sao KOI | 2.738 | 0,7368 | 0,8240 |
+
+Từ 29 xuống 8 đặc trưng, tỷ lệ xem thủ công trong kiểm định chéo Kepler tăng từ 432/6.068 (7,12%) lên 2.770/6.068 (45,65%). Trên TESS sau khi loại sao trùng, tỷ lệ này là **2.041/2.738 (74,54%)** và chỉ 275/1.413 tín hiệu giả bị gắn cờ. Muốn áp dụng trên TESS cần đánh giá lại ngưỡng bằng dữ liệu TESS có nhãn.
+
+<details>
+<summary>8 đặc trưng chung, cách loại sao trùng và kết quả trên toàn bộ TESS</summary>
 
 | Kepler KOI | TESS TOI | Đơn vị chung |
 |---|---|---|
@@ -44,58 +102,27 @@ Nhãn 0 gồm KOI `CONFIRMED` và TOI `CP/KP`. Nhãn 1 gồm KOI `FALSE POSITIVE
 
 Các đơn vị khớp trực tiếp. Bộ chung loại chẩn đoán điểm ảnh G4, độ sáng theo dải riêng của từng kính và nhiệt độ cân bằng. Với các dòng có đủ `T_eq` và bức xạ dương, phân vị 10/50/90 của tỷ số `T_eq / S^¼` là 254,8/255,0/255,2 K ở KOI và 255,0/278,4/278,6 K ở TOI. Điều này cho thấy hai cột nhiệt độ cân bằng áp dụng các giả định khác nhau. [Định nghĩa KOI của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_kepcandidate_columns.html) · [Định nghĩa TOI của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_TOI_columns.html)
 
-## Phần 1 — Sàng lọc tín hiệu
+[Đối chiếu tọa độ](results/tess_kepler_overlap.csv) trong bán kính 5″ cho thấy 123 TOI nằm trên sao của KOI, trong đó 113 TOI có nhãn. Có 105 trường hợp khớp cả chu kỳ trong sai số 1%. Nhóm dùng mẫu đã loại 113 TOI có nhãn làm kết quả chuyển miền chính.
 
-| Đánh giá | Số dòng | F1 | AP |
-|---|---:|---:|---:|
-| CV Kepler, đầy đủ G1–G4 | 6.068 | 0,9824 ± 0,0031 | 0,9968 |
-| CV Kepler, G1–G3 | 6.068 | 0,9518 | 0,9889 |
-| CV Kepler, 8 đặc trưng chung | 6.068 | 0,9226 | 0,9778 |
-| Test Kepler, đầy đủ G1–G4 | 1.519 | 0,9825 | 0,9977 |
-| Kepler → TESS, 8 đặc trưng chung, mọi TOI có nhãn | 2.851 | 0,7313 | 0,8158 |
-| Kepler → TESS, bỏ 113 TOI nằm trên sao KOI | 2.738 | 0,7368 | 0,8240 |
+Mô hình 8 đặc trưng có cặp ngưỡng riêng học trên Kepler. Khi tính cả sao trùng, mô hình gắn cờ 276/1.420 ca lớp 1, gắn nhầm 18/1.431 ca lớp 0 và chuyển 2.128/2.851 ca (74,64%) sang xem thủ công. [Kết quả chuyển miền](results/kepler_tess_transfer.json)
 
-Các hàng CV trung bình theo 5 fold giữ các tín hiệu cùng `kepid` trong một fold. Tiền xử lý fit trong fold. Mô hình đầy đủ và ngưỡng được khóa trong [frozen_policy.json](results/frozen_policy.json) trước lần đánh giá test. Hai ngưỡng hành động là 0,0831671953201294 và 0,9855985045433044. F1 và ma trận nhầm lẫn nhị phân dùng ngưỡng 0,5. [Kết quả so sánh đặc trưng](results/experiment_b_features.csv)
-
-Test gồm 1.519 tín hiệu từ 1.335 sao. Ma trận nhị phân có hàng là nhãn thật, cột là dự đoán, theo thứ tự `CONFIRMED`, `FALSE POSITIVE`. Bootstrap 2.000 lần theo `kepid` cho khoảng tin cậy 95% của F1 **0,9759–0,9882** và AP **0,9962–0,9989**.
-
-| Nhãn thật trên test | Dự đoán 0 | Dự đoán 1 | Ưu tiên theo dõi | Xem thủ công | Gắn cờ nghi giả |
-|---|---:|---:|---:|---:|---:|
-| CONFIRMED | 530 | 20 | 517 | 26 | 7 |
-| FALSE POSITIVE | 14 | 955 | 9 | 51 | 909 |
-
-Tỷ lệ xem thủ công là **77/1.519 (5,07%)**. Tỷ lệ hành tinh đã xác nhận bị gắn cờ là **7/550 (1,27%)**. Ở nhóm SNR ≤ 15,4, hệ thống gắn nhầm 3/76 tín hiệu xác nhận, so với 4/474 ở nhóm SNR cao hơn. JSON chi tiết có tử số và mẫu số của cả bốn cờ `koi_fpflag_*`. Một tín hiệu có thể mang nhiều cờ. [Kết quả test và bootstrap](results/kepler_test_metrics.json)
-
-Chạy lại trong môi trường sạch tái lập kết quả phát triển Kepler. CV gắn cờ đúng 3.538/3.870 tín hiệu giả và gắn nhầm 17/2.198 tín hiệu xác nhận. Trong 1.977 ứng viên, 453 được ưu tiên theo dõi, 629 cần xem thủ công và 895 bị gắn cờ. Mô hình chuyển sang TESS dùng cặp ngưỡng riêng lấy từ OOF Kepler của 8 đặc trưng chung. Trên 2.851 TOI có nhãn, mô hình gắn cờ 276/1.420 tín hiệu lớp 1, gắn nhầm 18/1.431 tín hiệu lớp 0 và đưa **2.128/2.851 (74,64%)** vào diện xem thủ công. [Kết quả chuyển mô hình](results/kepler_tess_transfer.json)
-
-**Trùng mục tiêu giữa hai danh mục.** Ghép theo tọa độ (bán kính 5″), 123 TOI nằm trên sao của KOI. Trong đó 113 TOI có nhãn, và 105 trùng cả hành tinh (chu kỳ lệch ≤ 1%), phần lớn là hành tinh Kepler được TESS quan sát lại (`KP / CONFIRMED`: 99). Các TOI này không độc lập với dữ liệu huấn luyện. Bỏ chúng đi, F1 đổi từ 0,7313 lên 0,7368 và AP từ 0,8158 lên 0,8240, nên phần trùng không làm kết quả chuyển mô hình đẹp hơn thực tế. Kết quả chính của Kepler → TESS là hàng **bỏ 113 TOI trên sao KOI**. [Danh sách trùng](results/tess_kepler_overlap.csv)
-
-**Vì sao 75% TOI phải xem thủ công.** Hai ngưỡng được chọn để giữ 99% mỗi lớp trên OOF Kepler. Với 8 đặc trưng chung, điểm của hai lớp chồng lên nhau nhiều hơn, nên ngay trong CV Kepler đã có **2.770/6.068 (45,65%)** tín hiệu rơi vào vùng xem thủ công. Trên TESS (bỏ phần trùng), tỷ lệ này tăng lên **2.041/2.738 (74,54%)**. Mô hình đầy đủ G1–G4 chỉ đưa 432/6.068 (7,12%) vào vùng này. Như vậy, tăng từ 7,12% lên 45,65% là do chỉ còn 8 đặc trưng chung (mất G4 và các cột TESS không có), còn tăng từ 45,65% lên 74,54% là do khác biệt giữa hai kính. Hai ngưỡng học trên Kepler vì vậy gần như không sàng lọc được TESS: chỉ 275/1.413 tín hiệu giả bị gắn cờ. Dùng cho TESS cần hiệu chỉnh lại ngưỡng trên dữ liệu TESS có nhãn.
-
-Bốn hành tinh nhỏ thuộc danh sách ưu tiên quan sát khí quyển rơi vào vùng xem thủ công trong CV Kepler.
-
-| Hành tinh | Chu kỳ (ngày) | SNR | Fold | Điểm | Ngưỡng dưới / trên trong fold |
-|---|---:|---:|---:|---:|---:|
-| Kepler-452 b | 384,85 | 12,30 | 1 | 0,98828 | 0,03930 / 0,99370 |
-| Kepler-441 b | 207,25 | 13,20 | 2 | 0,06081 | 0,06023 / 0,98847 |
-| Kepler-186 f | 129,95 | 13,10 | 3 | 0,26121 | 0,07556 / 0,98528 |
-| Kepler-1649 b | 8,69 | 9,60 | 1 | 0,30054 | 0,03930 / 0,99370 |
+</details>
 
 ### Giải thích mô hình và phân tích lỗi
 
-**Bán kính hành tinh (`koi_prad`) đứng đầu theo cả SHAP và mức giảm AP khi hoán vị.** Xét theo nhóm, G1 có tổng đóng góp lớn nhất, tiếp theo là G4. Hai trong bốn đặc trưng đứng đầu thuộc G4.
+Bán kính hành tinh (`koi_prad`) đứng đầu cả theo SHAP và mức giảm AP khi hoán vị. Hai trong bốn đặc trưng đứng đầu là phép đo độ lệch tâm sáng. SHAP mô tả đóng góp vào dự đoán của mô hình, chưa đủ để xác định nguyên nhân vật lý của một tín hiệu.
 
-Để tạo lại riêng báo cáo từ các tệp đã có, chạy từ thư mục gốc sau khi cài `requirements.txt`.
+| Nhóm | Đặc trưng | Số cột | Tỷ trọng SHAP |
+|---|---|---:|---:|
+| G1 | Quá cảnh | 9 | 31,8% |
+| G2 | Ngôi sao | 6 | 11,0% |
+| G3 | Hành tinh suy ra từ quan sát | 7 | 26,7% |
+| G4 | Tâm sáng và điểm ảnh | 7 | 30,5% |
 
-```bash
-python src/explain_model.py
-python src/error_cases.py
-python src/make_figures.py
-```
+Tỷ trọng bằng tổng giá trị SHAP tuyệt đối trung bình trong nhóm chia cho tổng của cả 29 cột. [Danh sách đặc trưng](src/config.py) · [Tỷ trọng gốc](results/report/group_importance.csv)
 
-Script đầu fit lại XGBoost trên 6.068 dòng train với cấu hình đã khóa và một luồng. Trên Windows, Python 3.14.10, sai số tuyệt đối tối đa so với 1.519 điểm đã lưu là **0.0** (dung sai 1e-6). Script chỉ lưu dữ liệu giải thích. Hai script sau đọc lại [giá trị SHAP theo KOI](results/report/shap_test.npz), điểm và hành động đã công bố. [Thông số và phiên bản thư viện](results/report/explain_summary.json)
-
-#### Đặc trưng nào ảnh hưởng nhiều nhất?
+<details>
+<summary>10 đặc trưng đứng đầu theo TreeSHAP và mức giảm AP khi hoán vị</summary>
 
 TreeSHAP dùng cả 29 cột sau bước lọc và biến đổi `log1p` của pipeline. XGBoost xử lý trực tiếp giá trị thiếu. SHAP dương đẩy log-odds về lớp giả, SHAP âm đẩy về lớp đã xác nhận. Bảng xếp theo trung bình trị tuyệt đối trên tập kiểm tra. Cột cuối đo mức giảm AP trung bình khi hoán vị từng cột đầu vào 20 lần với seed 42. [Đủ 29 cột và độ lệch chuẩn](results/report/feature_importance.csv)
 
@@ -112,15 +139,25 @@ TreeSHAP dùng cả 29 cột sau bước lọc và biến đổi `log1p` của p
 | `koi_smet` | G2 | 0.6294619042045143 | 6.643345233827702e-05 |
 | `koi_srho` | G3 | 0.6080189260347287 | 0.0005562694536081214 |
 
-[Tỷ trọng của mỗi nhóm](results/report/group_importance.csv) bằng tổng đóng góp tuyệt đối trung bình của các cột trong nhóm chia cho tổng của cả 29 cột.
+</details>
 
-| G1 · Quá cảnh | G2 · Ngôi sao | G3 · Hành tinh suy ra | G4 · Tâm sáng và điểm ảnh |
-|---:|---:|---:|---:|
-| 31.781% | 11.0317% | 26.7131% | 30.4742% |
+<a id="g4"></a>
 
 #### Nguy cơ rò rỉ nhãn gián tiếp từ G4 và dữ liệu thiếu
 
-**Mô hình có thể học lại một phần quy trình sàng lọc của Kepler.** G4 gồm bảy phép đo về tâm sáng và điểm ảnh. Kepler cũng dùng độ lệch tâm sáng và độ bất định của phép đo để đánh giá tín hiệu có xuất phát từ sao mục tiêu hay không. [Chính sách đã khóa](results/frozen_policy.json) loại toàn bộ cờ `koi_fpflag_*` khỏi đầu vào, nhưng các phép đo G4 vẫn có thể phản ánh tiêu chí dùng để gán nhãn. Xem [mô tả các cột KOI của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_kepcandidate_columns.html) và [Centroid Robovetter, mục 3.6](https://exoplanetarchive.ipac.caltech.edu/docs/KSCI-19115-001.pdf#page=14).
+**Mô hình có thể học lại một phần quy trình sàng lọc của Kepler.** [Pipeline](src/pipeline.py) sử dụng giá trị đo và giữ lại các ô thiếu cho XGBoost xử lý. Nhóm đã loại `koi_score`, `koi_pdisposition`, `koi_fpflag_*`, tên hành tinh và metadata xử lý. Tuy nhiên, [quy trình kiểm tra tâm sáng của Kepler](https://exoplanetarchive.ipac.caltech.edu/docs/KSCI-19115-001.pdf#page=14) cũng dựa vào độ lệch tâm sáng và độ bất định của phép đo.
+
+Trên tập train, tần suất thiếu dữ liệu khác nhau rõ rệt giữa hai lớp. Trong 232 ca thiếu cả G4, **224 ca (96,55%) là tín hiệu giả**.
+
+| Tình trạng G4 trên tập train | CONFIRMED (2.198) | FALSE POSITIVE (3.870) |
+|---|---:|---:|
+| Thiếu ít nhất một cột | 117 (5,32%) | 789 (20,39%) |
+| Thiếu cả bảy cột | 8 (0,36%) | 224 (5,79%) |
+
+Khi thêm G4, F1 trung bình qua 5 fold tăng từ 0,9518 lên 0,9824. [Thí nghiệm này](results/experiment_b_features.csv) chưa tách được phần cải thiện nhờ giá trị đo và phần nhờ dấu vết xử lý. [Danh mục tích lũy của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/PurposeOfKOITable.html) có thể lấy nhãn và thông số từ các đợt khác nhau. Chưa có đủ dữ liệu về thời điểm từng phép đo sẵn sàng để khẳng định hoặc loại trừ rò rỉ nhãn.
+
+<details>
+<summary>Đối chiếu với cờ tâm sáng trên 6.068 dòng train</summary>
 
 **Mối liên hệ với cờ lệch tâm sáng.** Phân tích chỉ dùng 6.068 dòng thuộc `train_indices` trong [split cố định](data/splits/cv_folds.json). Trong 3.870 ca `FALSE POSITIVE`, có 1.507 ca (38,94%) mang cờ `koi_fpflag_co`. Trong đó, 410 ca chỉ có cờ này trong bốn cờ `koi_fpflag_*`. Không có ca nào trong 2.198 ca `CONFIRMED` mang cờ này.
 
@@ -133,22 +170,20 @@ TreeSHAP dùng cả 29 cột sau bước lọc và biến đổi `log1p` của p
 
 Hai độ lệch phân biệt khá rõ các ca giả có cờ tâm sáng. Khi chỉ xét những ca không có cờ này, AUC của từng độ lệch gần 0,5. Kết quả cho thấy hai phép đo liên hệ chặt với một tiêu chí sàng lọc cụ thể. Các AUC này không đo hiệu năng của XGBoost.
 
-**Dữ liệu thiếu cũng mang thông tin về nhãn.** [Pipeline XGBoost](src/pipeline.py) giữ lại giá trị thiếu. Mô hình có thể dựa vào việc một phép đo có sẵn hay không để phân loại. Tỷ lệ dưới đây tính riêng trong từng lớp, hàng thứ hai là tập con của hàng thứ nhất.
+Trong 232 ca thiếu cả G4, 221 ca cũng thiếu mã đợt xử lý `koi_tce_delivname`. Khi chỉ xét `q1_q17_dr25_tce`, ít nhất một cột G4 bị thiếu ở 17,01% tín hiệu giả và 4,99% hành tinh đã xác nhận.
 
-| Tình trạng G4 trên tập train | CONFIRMED (2.198) | FALSE POSITIVE (3.870) |
-|---|---:|---:|
-| Thiếu ít nhất một cột | 117 (5,32%) | 789 (20,39%) |
-| Thiếu cả bảy cột | 8 (0,36%) | 224 (5,79%) |
-
-Trong 232 ca thiếu toàn bộ G4, **224 ca (96,55%) là tín hiệu giả** và 221 ca thiếu cả mã đợt xử lý `koi_tce_delivname`. Ngay cả khi chỉ xét cùng đợt `q1_q17_dr25_tce`, tỷ lệ thiếu ít nhất một cột vẫn là 17,01% ở lớp giả và 4,99% ở lớp đã xác nhận. Vì vậy, việc loại cột metadata chưa loại trừ khả năng mô hình học được dấu vết của quy trình xử lý.
-
-**Giới hạn diễn giải.** Trong [thí nghiệm so sánh nhóm đặc trưng](results/experiment_b_features.csv), F1 trung bình qua 5 fold tăng từ **0,9518** với G1–G3 lên **0,9824** khi thêm G4. Chênh lệch này chưa tách được đóng góp của phép đo vật lý và của tình trạng thiếu dữ liệu. Nếu G4 đã có trước khi sàng lọc, dùng các phép đo này phù hợp với bài toán hỗ trợ đánh giá KOI. [Danh mục tích lũy của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/PurposeOfKOITable.html) có thể lấy nhãn và thông số từ các đợt khác nhau. Dữ liệu hiện có chưa xác minh được thời điểm từng phép đo G4 trở nên khả dụng cho từng KOI, nên chưa thể kết luận có rò rỉ nhãn hay loại trừ hoàn toàn nguy cơ này.
+</details>
 
 #### Những tín hiệu cần xem lại
 
-Bảng gồm cả 7 ca đã xác nhận bị gắn cờ, 5 trong 9 tín hiệu giả được ưu tiên có điểm thấp nhất và 3 trong 77 ca xem thủ công gần 0.5 nhất. Xem thủ công là hành động chuyển cho người đánh giá, chưa phải kết luận sai.
+Ở nhóm có tỷ số tín hiệu trên nhiễu (SNR) ≤ 15,4, mô hình gắn cờ nhầm 3/76 hành tinh đã xác nhận. Ở nhóm SNR cao hơn, con số này là 4/474. Hai trong ba ca SNR thấp bị gắn nhầm thiếu toàn bộ G4.
 
-Trong 7 ca bị gắn cờ nhầm, 3 ca có SNR ≤ 15.4. Hai ca trong số đó thiếu cả 7 cột G4. Ở cả 5 tín hiệu giả được ưu tiên trong bảng, `koi_dikco_msky` có đóng góp âm mạnh nhất. Các ghi chú chỉ đánh dấu điều kiện quan sát được, không xác định nguyên nhân vật lý. Dấu “—” nghĩa là không có quy tắc nào khớp.
+Trong 5 tín hiệu giả được ưu tiên có điểm thấp nhất, `koi_dikco_msky` đều có đóng góp âm mạnh nhất. Độ lệch nhỏ chưa đủ để xác nhận tín hiệu xuất phát từ sao mục tiêu.
+
+<details>
+<summary>15 KOI và ba đặc trưng ảnh hưởng mạnh nhất theo mỗi chiều</summary>
+
+Bảng gồm 7 ca gắn cờ nhầm, 5 trong 9 ca giả được ưu tiên và 3 trong 77 ca xem thủ công có điểm gần 0,5 nhất. Dấu “—” cho biết không có quy tắc ghi chú nào khớp.
 
 | KOI và nhãn gốc | Điểm và hành động | Đẩy về phía giả (top 3) | Đẩy về phía thật (top 3) | Ghi chú |
 |---|---|---|---|---|
@@ -170,7 +205,10 @@ Trong 7 ca bị gắn cờ nhầm, 3 ca có SNR ≤ 15.4. Hai ca trong số đó
 
 [Bảng SHAP hai chiều](results/report/error_cases.md) · [CSV gồm ba đóng góp mạnh nhất mỗi chiều, giá trị gốc và cả bảy cột G4](results/report/error_cases.csv)
 
-#### Hình báo cáo
+</details>
+
+<details>
+<summary>10 hình báo cáo và cách tạo lại phần giải thích</summary>
 
 - Phân loại nhị phân tại Kepler — [Precision–Recall](results/report/figures/pr_curve_test.png), [ROC](results/report/figures/roc_curve_test.png), [ma trận nhầm lẫn](results/report/figures/confusion_test.png).
 - Sàng lọc theo hai ngưỡng — [ba hành động](results/report/figures/action_breakdown_test.png), [phân bố điểm](results/report/figures/score_hist_test.png).
@@ -178,7 +216,192 @@ Trong 7 ca bị gắn cờ nhầm, 3 ca có SNR ≤ 15.4. Hai ca trong số đó
 - Giải thích — [15 đặc trưng theo SHAP](results/report/figures/shap_summary.png), [tỷ trọng bốn nhóm](results/report/figures/group_importance.png).
 - Chuyển miền — [Kepler và hai mẫu TESS](results/report/figures/tess_transfer.png). Cần lưu ý cả số đặc trưng và kính quan sát đều thay đổi giữa Kepler và TESS.
 
-## Phần 2 — Danh sách ưu tiên quan sát khí quyển
+Các lệnh sau ghi lại tệp báo cáo. Chỉ chạy trên một bản sao dùng cho tái lập nếu cần tạo lại hình. Để kiểm tra dữ liệu đã lưu, dùng [lệnh nghiệm thu](#kiem-tra).
+
+```bash
+python src/explain_model.py
+python src/error_cases.py
+python src/make_figures.py
+```
+
+Script đầu fit lại XGBoost trên 6.068 dòng train với cấu hình đã khóa và một luồng. Trên Windows, Python 3.14.10, sai số tuyệt đối tối đa so với 1.519 điểm đã lưu là **0.0** (dung sai 1e-6). Script chỉ lưu dữ liệu giải thích. Hai script sau đọc lại [giá trị SHAP theo KOI](results/report/shap_test.npz), điểm và hành động đã công bố. [Thông số và phiên bản thư viện](results/report/explain_summary.json)
+
+</details>
+
+<a id="dr24"></a>
+
+## Phần 2: Phân loại TCE bằng đường cong ánh sáng
+
+Một TCE (Threshold Crossing Event) là tín hiệu vượt ngưỡng phát hiện. Phần này ghép thông tin thời điểm quá cảnh trong [danh mục Q1–Q17 DR24 của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html) với chuỗi độ sáng từ [MAST](https://archive.stsci.edu/missions/kepler/lightcurves/). Tên bảng là `q1_q17_dr24_tce`. Bảng Q1–Q16 thuộc đợt xử lý khác.
+
+| Nhãn `av_training_set` | Diễn giải | Lớp |
+|---|---|---:|
+| PC | Ứng viên hành tinh | 1 |
+| AFP | Tín hiệu giả có nguồn gốc thiên văn | 0 |
+| NTP | Hiện tượng không phải quá cảnh | 0 |
+
+PC vẫn là ứng viên, chưa đồng nghĩa với một hành tinh đã xác nhận. Các dòng ngoài ba nhãn trên không tham gia huấn luyện. [Định nghĩa TCE của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_tce_columns.html)
+
+### Từ chuỗi độ sáng đến dự đoán
+
+[Tiền xử lý](src/lightcurve/preprocess.py) đọc `TIME` và `PDCSAP_FLUX` từ FITS, loại xu hướng bằng spline, gấp chuỗi theo chu kỳ và lấy trung vị theo ô. Mỗi tín hiệu có 2.001 điểm toàn chu kỳ và 201 điểm quanh quá cảnh. [Hàm make_features](src/lightcurve/features.py) bổ sung 40 thống kê, tạo tổng cộng 2.242 đặc trưng.
+
+**Một nguồn dữ liệu cho mọi bước.** Notebook gộp cũ có 15.532 mẫu, còn lần chạy AutoML cũ có 15.737 mẫu. Để tránh trộn hai tập, [bước gộp](src/lightcurve/merge.py) kiểm tra chu kỳ từng TCE với CSV, lưu `tce_period` trong NPZ và ghi số sao, số mẫu, lý do loại cùng SHA-256 vào `manifest.json`. Các tệp kết quả mang cùng mã SHA-256 của NPZ.
+
+**Chia theo sao với seed 123.** [make_split.py](src/lightcurve/make_split.py) bỏ qua cách chia cũ trong NPZ. Mọi TCE của một sao thuộc cùng một tập.
+
+| Vị trí của sao ở phần 1 | Train | Validation | Test |
+|---|---:|---:|---:|
+| Thuộc test KOI | 0% | 0% | 100% |
+| Thuộc train KOI | 90% | 10% | 0% |
+| Ngoài hai tập trên | 80% | 10% | 10% |
+
+[Chọn mô hình](src/lightcurve/select_model.py) chỉ dùng train và validation. Mỗi mẫu train được bổ sung một bản đảo chiều của cả hai chuỗi. Với các mô hình LazyPredict, chương trình tính lại F1 nhị phân của PC và balanced accuracy từ dự đoán, AP và ROC-AUC từ điểm liên tục. Cột `status` ghi các trường hợp không huấn luyện được hoặc không có điểm hợp lệ.
+
+FLAML tìm kiếm trong năm họ mô hình gồm XGBoost, LightGBM, Ridge, RidgeCV và LDA. Tiêu chí chọn là F1 của PC trên validation. Khi nhiều ngưỡng bằng điểm, ưu tiên ngưỡng gần 0,5 nhất rồi ngưỡng lớn hơn. Chương trình khóa mô hình, tham số, ngưỡng, phiên bản và mã băm trong `results/lightcurve/frozen_policy.json`.
+
+[Đánh giá](src/lightcurve/evaluate_test.py) huấn luyện lại cấu hình đã chọn chỉ trên train đã tăng cường, như tùy chọn `retrain_full=False` trong notebook. Trước khi chấm, chương trình kiểm tra phiên bản, NPZ và split. Kết quả gồm ma trận nhầm lẫn, accuracy, balanced accuracy, precision, recall, F1, AP, ROC-AUC, Brier và MCC.
+
+<a id="doi-chieu"></a>
+
+### So sánh hai mô hình trên cùng đối tượng
+
+[compare_part1.py](src/lightcurve/compare_part1.py) chỉ đọc dự đoán đã lưu của hai tập test. Mỗi cặp phải có cùng `kepid` và thỏa **`abs(koi_period / tce_period - 1) <= 0.01`**. Hai chu kỳ đều tính bằng ngày.
+
+1. Ưu tiên cùng số thứ tự `koi_tce_plnt_num` và `tce_plnt_num`. Nếu chu kỳ lệch quá 1%, loại cặp này dù số thứ tự trùng.
+2. Khi không tìm được cặp hợp lệ theo số thứ tự, chỉ ghép theo chu kỳ nếu có đúng một KOI trong tập so sánh trên cùng sao thỏa điều kiện. Nếu có nhiều ứng viên, bỏ qua thay vì chọn tùy ý.
+3. Đánh giá theo `koi_disposition`, với `FALSE POSITIVE = 1`. Dùng `screening_score` cho phần 1 và `1 − p_planet` cho phần 2. Điểm lớn hơn 0,5 được tính là giả. Mô hình phần 2 vẫn học từ nhãn DR24.
+
+Trong `compare_part1.csv`, cột `match_by` nhận `number` hoặc `period`. Mỗi dòng ghi cả hai chu kỳ, sai lệch tương đối và số KOI được ghép với TCE đó. Trong `compare_part1.json`, `matched_by_number` và `matched_by_period` đếm các cặp giữ lại. `rejected_period_mismatch` đếm cặp trùng số thứ tự bị loại do lệch chu kỳ. Tệp này cũng ghi số ca bất đồng và ví dụ. Cả bước test và bước so sánh đều lấy mẫu bootstrap theo sao 1.000 lần, seed 123, để tính khoảng tin cậy 95%.
+
+**Kết quả chính thức** sẽ được điền sau khi hoàn tất lần chạy trên cùng một NPZ. Bảng này không dùng điểm của notebook cũ hay bộ thử giả lập.
+
+| Tập đánh giá | Lớp dương | Số tín hiệu | Số sao | F1 | AP | ROC-AUC |
+|---|---|---:|---:|---:|---:|---:|
+| TCE DR24 · test | PC | | | | | |
+| KOI chung · mô hình bảng | FALSE POSITIVE | | | | | |
+| KOI chung · mô hình đường cong | FALSE POSITIVE | | | | | |
+
+<a id="kiem-tra"></a>
+
+## Kiểm tra kết quả đã lưu
+
+Chạy từ thư mục gốc repo. Hai phần dùng hai môi trường riêng vì phiên bản XGBoost khác nhau.
+
+| Mục đích | Python | XGBoost | Thư viện |
+|---|---|---|---|
+| KOI, TESS và bảng nghiệm thu | 3.14.7 trên Windows x64 | 3.4.1 | [requirements.txt](requirements.txt) |
+| TCE DR24 | 3.11 | 2.1.4 | [requirements-lightcurve.txt](requirements-lightcurve.txt) |
+
+Trong môi trường phần 1, lệnh sau kiểm tra [17.739 dòng nghiệm thu](results/acceptance_catalog.csv) với hai bản dữ liệu KOI và TOI. Lệnh chỉ đọc dữ liệu và không huấn luyện mô hình.
+
+```bash
+python -m pip install -r requirements.txt
+python src/acceptance_catalog.py --check
+```
+
+Trong môi trường phần 2, [smoke test](src/lightcurve/smoke_test.py) dùng 200 TCE giả lập trên 100 sao, tạo phản hồi FITS giả và ghi vào thư mục tạm. Kiểm tra bao gồm tải tiếp khi bị ngắt, thiếu sao, sai NPZ, chống ghi đè và hai trường hợp lệch số thứ tự hoặc lệch chu kỳ. Không cần tài khoản Modal cho bước này.
+
+```bash
+python -m pip install -r requirements-lightcurve.txt
+python src/lightcurve/smoke_test.py
+```
+
+<a id="modal"></a>
+
+## Chạy trên Modal
+
+Máy gửi lệnh cần [Modal CLI](https://modal.com/docs/guide/cli). [modal_app.py](src/lightcurve/modal_app.py) dựng môi trường Debian Slim với Python 3.11 và gọi lại cùng các script cục bộ. Ba tệp của phần 1 được đưa vào image để đọc gồm split, catalog KOI và dự đoán test. Volume `kepler-lightcurve` chứa CSV, các tệp sao, NPZ, split và kết quả phần 2.
+
+### Chuẩn bị một lần
+
+Đặt `TCE_DR24.csv` tại thư mục gốc. CSV cần các cột `rowid`, `kepid`, `tce_plnt_num`, `tce_period`, `tce_time0bk`, `tce_duration` và `av_training_set`. Nếu đã xác thực và có Volume, chỉ tải CSV khi tệp này chưa có trên Volume.
+
+```bash
+python -m pip install modal==1.7.1
+modal setup
+modal volume create kepler-lightcurve
+modal volume put kepler-lightcurve TCE_DR24.csv /TCE_DR24.csv
+```
+
+### Sáu bước chạy chính thức
+
+> [!WARNING]
+> Chỉ dùng một môi trường cho lần chạy chính thức. Đợi mỗi lệnh hoàn tất thành công rồi mới chạy lệnh tiếp theo. Chỉ gọi `evaluate_test` một lần. Nếu `test_metrics.json` ghi `started` mà chưa chuyển sang `complete`, giữ nguyên các tệp và kiểm tra nhật ký. Chương trình từ chối chạy lại khi đã có tệp chỉ số hoặc dự đoán.
+
+```bash
+modal run src/lightcurve/modal_app.py::preprocess
+modal run src/lightcurve/modal_app.py::merge
+modal run src/lightcurve/modal_app.py::make_split
+modal run src/lightcurve/modal_app.py::select_model --time-budget 10800
+modal run src/lightcurve/modal_app.py::evaluate_test
+modal run src/lightcurve/modal_app.py::compare_part1
+```
+
+| Bước | Thời gian dự kiến cho khoảng 10.000 sao | Ghi chú |
+|---|---:|---|
+| Tiền xử lý | 2–8 giờ | 64 shard, tối đa 16 container, 2 luồng tải mỗi container, timeout 3 giờ mỗi shard |
+| Gộp | 5–30 phút | Đọc các tệp sao trên Volume |
+| Chia tập | 1–5 phút | Đối chiếu với split KOI |
+| Chọn mô hình | 3 giờ tìm kiếm cộng thời gian LazyPredict | Mặc định 8 CPU, lượt cuối có thể vượt ngân sách |
+| Test | 5–30 phút | Fit cấu hình đã khóa và bootstrap |
+| So sánh | 1–5 phút | Chỉ đọc dự đoán |
+
+Các mốc thời gian là ước lượng, phụ thuộc vào MAST, tài nguyên và thời gian chạy LazyPredict. Chỉnh `--num-shards` ở bước đầu. Biến môi trường `KEPLER_MAX_CONTAINERS` giới hạn số container song song và `KEPLER_CPU` đặt số CPU cho bước chọn mô hình và test. Giữ cùng cấu hình CPU cho cả hai bước.
+
+<details>
+<summary>Tiếp tục khi mất kết nối hoặc thiếu sao</summary>
+
+Mỗi shard bỏ qua các tệp `stars/<kepid>.npz` đã hoàn tất. Khi gặp lỗi HTTP tạm thời, script tăng dần thời gian chờ giữa các lần thử. Kiểm tra `download_errors_shard*.csv`, `excluded_shard*.csv` và `missing_stars.csv` trên Volume. Chạy lại bước tiền xử lý với cùng catalog để tiếp tục.
+
+Nếu thiếu sao, bước gộp dừng. Cờ `--allow-missing` tạo riêng `astronet_pilot.npz` và manifest thử nghiệm. Bộ này bị chặn ở bước chia tập chính thức. Mỗi bước ghi gọi `volume.commit()`. Các bước sau tiền xử lý có khóa chống chạy đồng thời. [Tài liệu Modal Volume](https://modal.com/docs/guide/volumes)
+
+</details>
+
+### Tải kết quả về repo
+
+Từ thư mục gốc, dùng [Modal Volume CLI](https://modal.com/docs/reference/cli/volume) để tải riêng JSON, CSV và hai tệp split. Đối chiếu SHA-256 trước khi commit. Giữ FITS, NPZ và thư mục `stars/` ngoài Git.
+
+```powershell
+New-Item -ItemType Directory -Force results/lightcurve | Out-Null
+$files = 'manifest.json','lazypredict_models.csv','validation_leaderboard.csv','frozen_policy.json','test_metrics.json','test_predictions.csv','compare_part1.json','compare_part1.csv'
+foreach ($file in $files) {
+    modal volume get kepler-lightcurve "/results/lightcurve/$file" "results/lightcurve/$file"
+    if ($LASTEXITCODE) { throw "Không tải được $file" }
+}
+modal volume get kepler-lightcurve /data/splits/lightcurve_split.json data/splits/lightcurve_split.json
+modal volume get kepler-lightcurve /data/splits/lightcurve_split.sha256 data/splits/lightcurve_split.sha256
+Get-FileHash data/splits/lightcurve_split.json -Algorithm SHA256
+Get-Content data/splits/lightcurve_split.sha256
+```
+
+<a id="local"></a>
+
+## Chạy cục bộ
+
+Có thể chọn chạy cục bộ thay cho Modal. Dùng môi trường phần 2 đã cài ở [bước kiểm tra](#kiem-tra). Ví dụ PowerShell dưới đây xử lý tuần tự 64 shard. Nếu đã có NPZ đầy đủ chứa `tce_period`, đặt `$npz` trỏ đến tệp đó và bắt đầu từ bước chia tập.
+
+```powershell
+foreach ($i in 0..63) {
+    python src/lightcurve/preprocess.py --catalog TCE_DR24.csv --work-dir .deps/lightcurve --shard $i --num-shards 64
+    if ($LASTEXITCODE) { throw "Kiểm tra shard $i" }
+}
+$npz = ".deps/lightcurve/astronet_features.npz"
+python src/lightcurve/merge.py --catalog TCE_DR24.csv --work-dir .deps/lightcurve --npz $npz
+python src/lightcurve/make_split.py --npz $npz
+python src/lightcurve/select_model.py --npz $npz --n-jobs 8 --time-budget 3600
+python src/lightcurve/evaluate_test.py --npz $npz
+python src/lightcurve/compare_part1.py --npz $npz
+```
+
+Khi chỉ có catalog, có thể xem trước cách chia bằng `python src/lightcurve/make_split.py --catalog TCE_DR24.csv --split .deps/preview.json` sau khi tạo thư mục `.deps`. Bản xem trước chưa tính các trường hợp bị loại khi xử lý FITS. Lần chạy chính thức cần split tạo từ NPZ.
+
+<a id="phu-luc"></a>
+
+## Phụ lục · Mục tiêu quan sát khí quyển
+
+<details>
+<summary>Vùng ở được, sai số vật lý và phân cụm trên KOI và TOI</summary>
 
 Đầu vào là KOI `CONFIRMED` và TOI `CP/KP`, theo trạng thái của danh mục. Cả hai dùng biên Kopparapu, miền nhiệt độ sao 2.600–7.200 K và điều kiện `logg ≥ 4`. Danh sách ưu tiên gồm hành tinh có bán kính danh nghĩa ≤ 1,6 R⊕ trong vùng lạc quan hoặc có ít nhất 50% lượt mô phỏng hợp lệ đạt cả vùng bảo thủ và ngưỡng bán kính đó. Tìm dấu hiệu sinh học cần dữ liệu quan sát khí quyển. [Kopparapu và cộng sự](https://doi.org/10.1088/2041-8205/787/2/L29) · [NASA về quan sát khí quyển](https://science.nasa.gov/blogs/webb/2024/06/05/reconnaissance-of-potentially-habitable-worlds-with-nasas-webb/)
 
@@ -205,27 +428,15 @@ Cụm 0 nhận bức xạ trung vị lớn hơn và quanh sao nóng hơn. Trong 
 
 **Giới hạn của phân cụm.** Cụm 0 gộp hành tinh Kepler cỡ nhỏ (bán kính trung vị 2,19 R⊕) với hành tinh TESS cỡ lớn (10,71 R⊕). KMeans trên 3 đặc trưng này chủ yếu tách theo bức xạ và nhiệt độ sao, không tách được các nhóm hành tinh theo kích thước như sao Mộc nóng hay sub-Neptune. Silhouette 0,39 cũng cho thấy ranh giới giữa hai cụm không rõ. Nên đọc các cụm như cách mô tả hai mẫu danh mục khác nhau, không phải các loại hành tinh tách biệt. [Tọa độ PCA và cụm](results/habitability_clusters.csv) · [Biểu đồ PCA](results/habitability_pca.png)
 
-## Chạy lại và nghiệm thu
+Bốn hành tinh nhỏ thuộc danh sách ưu tiên quan sát khí quyển rơi vào vùng xem thủ công trong CV Kepler.
 
-Môi trường xác minh là **Python 3.14.7, Windows x64**, với các phiên bản ghim trong `requirements.txt`. Cả hai snapshot và hai manifest đã lưu trong repo. Chạy từ thư mục gốc.
+| Hành tinh | Chu kỳ (ngày) | SNR | Fold | Điểm | Ngưỡng dưới / trên trong fold |
+|---|---:|---:|---:|---:|---:|
+| Kepler-452 b | 384,85 | 12,30 | 1 | 0,98828 | 0,03930 / 0,99370 |
+| Kepler-441 b | 207,25 | 13,20 | 2 | 0,06081 | 0,06023 / 0,98847 |
+| Kepler-186 f | 129,95 | 13,10 | 3 | 0,26121 | 0,07556 / 0,98528 |
+| Kepler-1649 b | 8,69 | 9,60 | 1 | 0,30054 | 0,03930 / 0,99370 |
 
-```bash
-python -m pip install -r requirements.txt
-python src/create_splits.py data/raw/koi_cumulative_2026-11-25.csv
-python src/audit_columns.py
-python src/compare_models.py
-python src/compare_feature_groups.py
-python src/run_kepler_stages.py
-python src/evaluate_screening.py transfer
-python src/tess_overlap.py
-python src/compare_habitability.py
-python src/acceptance_catalog.py
-python src/explain_model.py
-python src/error_cases.py
-python src/make_figures.py
-python src/acceptance_catalog.py --check
-```
+</details>
 
-Lần đánh giá chính thức đã lưu `frozen_policy.json` bằng lệnh `python src/evaluate_screening.py freeze`, rồi chạy `python src/evaluate_screening.py test` một lần. Lệnh test từ chối ghi đè bản ghi đánh giá hiện có.
-
-[Bảng nghiệm thu](results/acceptance_catalog.csv) có **17.739 dòng**, một dòng cho mỗi cặp `mission` và `object_id`, gồm trạng thái gốc, SHA-256, điểm và nguồn điểm sàng lọc, đánh giá vật lý, cụm và `status_reason`. Lệnh `--check` đối chiếu toàn bộ khóa, nhãn và SHA-256 với hai snapshot, kiểm tra phạm vi đánh giá theo nhãn danh mục và lý do cho các ô trống. [Kế hoạch bàn giao](PLAN.md)
+[Kế hoạch bàn giao](PLAN.md)

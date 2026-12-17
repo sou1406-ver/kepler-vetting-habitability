@@ -1,0 +1,15 @@
+# Python 3.11, independent of the KOI environment
+numpy==1.26.4
+scipy==1.14.1
+pandas==2.2.3
+scikit-learn==1.5.2
+threadpoolctl==3.6.0
+pydl==1.0.1
+astropy==6.1.7
+requests==2.32.5
+urllib3==2.8.1
+flaml[automl]==2.8.0
+xgboost==2.1.4
+lightgbm==4.6.0
+lazypredict==0.2.16
+catboost==1.2.8
