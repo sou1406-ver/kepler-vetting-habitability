@@ -178,7 +178,108 @@ Trong 7 ca bị gắn cờ nhầm, 3 ca có SNR ≤ 15.4. Hai ca trong số đó
 - Giải thích — [15 đặc trưng theo SHAP](results/report/figures/shap_summary.png), [tỷ trọng bốn nhóm](results/report/figures/group_importance.png).
 - Chuyển miền — [Kepler và hai mẫu TESS](results/report/figures/tess_transfer.png). Cần lưu ý cả số đặc trưng và kính quan sát đều thay đổi giữa Kepler và TESS.
 
-## Phần 2 — Danh sách ưu tiên quan sát khí quyển
+## Phần 2: Phân loại TCE bằng đường cong ánh sáng
+
+Phần 2 dùng danh mục Kepler TCE DR24 và đường cong ánh sáng từ [MAST](https://archive.stsci.edu/missions/kepler/lightcurves/). Cột `av_training_set` quy định **PC = 1** (ứng viên hành tinh), **AFP/NTP = 0** (dương tính giả do hiện tượng thiên văn hoặc tín hiệu không phải quá cảnh). PC chưa đồng nghĩa với một hành tinh đã xác nhận. [Định nghĩa nhãn của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_tce_columns.html)
+
+**Hai phần có lớp dương ngược nhau.** F1 của phần 1 đo khả năng phát hiện tín hiệu giả. F1 của phần 2 đo khả năng nhận ra PC. Chỉ so sánh hai mô hình sau khi ghép cùng đối tượng, thống nhất nhãn và đảo chiều điểm.
+
+| Tập đánh giá | Lớp dương | Số tín hiệu | Số sao | F1 | AP | ROC-AUC |
+|---|---|---:|---:|---:|---:|---:|
+| TCE DR24 · test | PC | | | | | |
+| KOI chung · mô hình bảng | FALSE POSITIVE | | | | | |
+| KOI chung · mô hình đường cong | FALSE POSITIVE | | | | | |
+
+Bảng chờ lần chạy chính thức. Các notebook cũ ghi 15.532 mẫu ở bước gộp và 15.737 mẫu ở bước AutoML. Không sử dụng điểm từ hai lần chạy này hoặc dữ liệu giả để điền bảng.
+
+### Dữ liệu, chia tập và đánh giá
+
+1. [Tiền xử lý](src/lightcurve/preprocess.py) giữ thuật toán của `tungphan.ipynb`. Đọc `TIME` và `PDCSAP_FLUX` từ FITS, loại xu hướng bằng spline, gấp theo chu kỳ và lấy trung vị theo ô. Mỗi TCE có 2.001 điểm toàn chu kỳ và 201 điểm quanh quá cảnh. [Hàm make_features](src/lightcurve/features.py) của notebook AutoML tạo 2.242 đặc trưng.
+2. [Gộp dữ liệu](src/lightcurve/merge.py) thành một NPZ. `manifest.json` ghi SHA-256, số sao, số TCE, các mẫu bị loại và lý do. Mọi kết quả chính thức mang SHA-256 của NPZ. Không đưa FITS, NPZ hay thư mục từng sao lên Git.
+3. [Chia theo sao](src/lightcurve/make_split.py) với seed 123. Giữ các sao test của phần 1 trong test. Chia sao train của phần 1 theo tỷ lệ 90/10 cho train và validation. Chia các sao còn lại 80/10/10 cho train, validation và test. Mọi TCE của một sao thuộc cùng một tập. Tệp `lightcurve_split.json` ghi danh sách sao, số TCE, số sao và tỷ lệ PC mỗi tập. Tệp `.sha256` bên cạnh chứa mã kiểm tra của chính tệp JSON. Bỏ qua cách chia cũ trong NPZ.
+4. [Chọn mô hình](src/lightcurve/select_model.py) chỉ dùng train và validation. Chỉ train được bổ sung hai chuỗi đảo chiều cho mỗi TCE. LazyPredict cung cấp các mô hình đối chứng. Tính lại F1 nhị phân của PC và balanced accuracy từ dự đoán, AP và ROC-AUC từ điểm liên tục. Cột `status` ghi những mô hình không fit được hoặc không có điểm hợp lệ. FLAML tìm kiếm XGBoost, LightGBM, Ridge, RidgeCV và LDA. Chọn cấu hình và ngưỡng tối đa hóa F1 của PC trên validation. Nếu hòa, ưu tiên ngưỡng gần 0,5 nhất, rồi ngưỡng lớn hơn. Khóa cấu hình trong `frozen_policy.json`.
+5. [Đánh giá một lần](src/lightcurve/evaluate_test.py) fit lại chỉ trên train đã tăng cường, như notebook với `retrain_full=False`. Kiểm tra phiên bản, SHA-256 của NPZ và split trước khi chấm. `test_metrics.json` ghi trạng thái `started` trước khi dự đoán và `complete` khi hoàn tất. Nếu đã có tệp này hoặc `test_predictions.csv`, lệnh dừng. Khi bị gián đoạn, giữ nguyên tệp để kiểm tra. Không xóa khóa để chạy lại.
+6. [So sánh](src/lightcurve/compare_part1.py) dùng hai bảng dự đoán đã lưu, ghép `(kepid, tce_plnt_num)` với `(kepid, koi_tce_plnt_num)`. Mỗi KOI khớp có một dòng. `matched_koi_count` cho biết có bao nhiêu KOI dùng chung TCE. Số thứ tự TCE có thể thay đổi giữa các đợt xử lý. Dùng `koi_disposition` và so sánh `screening_score` với `1 − p_planet`, tính là giả nếu điểm > 0,5. Mô hình đường cong vẫn được huấn luyện theo nhãn DR24. Cả hai bước đánh giá lấy mẫu bootstrap theo sao 1.000 lần với seed 123 và báo khoảng tin cậy 95%.
+
+### Chạy trên Modal
+
+Dùng Python 3.11 ở thư mục gốc repo. [Môi trường đường cong](requirements-lightcurve.txt) dùng XGBoost 2.1.4, tách khỏi XGBoost 3.4.1 của phần 1. Máy gửi lệnh chỉ cần Modal. Image Debian Slim cài các thư viện còn lại, đưa vào `src/`, split KOI, catalog KOI và dự đoán đã lưu của phần 1 để đọc. Đã kiểm tra cú pháp với Modal CLI 1.7.1. Xem [hướng dẫn Volume](https://modal.com/docs/guide/volumes) và [lệnh truyền tệp](https://modal.com/docs/reference/cli/volume).
+
+Cài và xác thực một lần. Bỏ qua lệnh tạo Volume nếu workspace đã có `kepler-lightcurve`. Đặt `TCE_DR24.csv` tại thư mục gốc trước khi tải lên. CSV cần các cột `rowid`, `kepid`, `tce_plnt_num`, `av_training_set`, `tce_period`, `tce_time0bk`, `tce_duration`.
+
+```bash
+python -m pip install modal==1.7.1
+modal setup
+modal volume create kepler-lightcurve
+modal volume put kepler-lightcurve TCE_DR24.csv /TCE_DR24.csv
+```
+
+Chạy tuần tự, chỉ sang bước kế tiếp khi bước trước thành công. Chọn một môi trường cho lần chạy chính thức, tránh chạy lại các bước đã khóa ở máy khác.
+
+```bash
+modal run src/lightcurve/modal_app.py::preprocess
+modal run src/lightcurve/modal_app.py::merge
+modal run src/lightcurve/modal_app.py::make_split
+modal run src/lightcurve/modal_app.py::select_model --time-budget 10800
+modal run src/lightcurve/modal_app.py::evaluate_test
+modal run src/lightcurve/modal_app.py::compare_part1
+```
+
+| Bước | Thời gian dự kiến cho khoảng 10.000 sao | Ghi chú |
+|---|---:|---|
+| Tiền xử lý | 2–8 giờ | 64 shard, tối đa 16 container, 2 luồng tải mỗi container, timeout 3 giờ mỗi shard |
+| Gộp | 5–30 phút | Đọc các tệp sao trên Volume |
+| Chia tập | 1–5 phút | Đối chiếu với split KOI |
+| Chọn mô hình | 3 giờ tìm kiếm cộng thời gian LazyPredict | Mặc định 8 CPU, lượt cuối có thể vượt ngân sách |
+| Test | 5–30 phút | Fit cấu hình đã khóa và bootstrap |
+| So sánh | 1–5 phút | Chỉ đọc dự đoán |
+
+Đây là ước lượng để lập kế hoạch, chưa đo trên Modal. Tốc độ MAST, thời gian dựng image, hạn mức tài khoản và thời gian chạy các mô hình đối chứng có thể làm thay đổi tổng thời gian và chi phí. Có thể chỉnh `--num-shards` ở bước đầu và đặt biến môi trường `KEPLER_MAX_CONTAINERS`, `KEPLER_CPU` trước khi gọi Modal. Giữ cùng số CPU khi chọn và đánh giá.
+
+Mỗi shard bỏ qua các tệp `stars/<kepid>.npz` đã hoàn tất. Khi gặp lỗi HTTP tạm thời, script thử lại với khoảng chờ tăng dần. Xem `download_errors_shard*.csv`, `excluded_shard*.csv` và `missing_stars.csv` trên Volume. Chạy lại bước tiền xử lý với cùng catalog để tiếp tục. Nếu thiếu sao, bước gộp dừng. Cờ `--allow-missing` chỉ tạo `astronet_pilot.npz` và manifest thử nghiệm, không dùng được để chấm chính thức. Mỗi bước ghi gọi `volume.commit()`. Các bước sau tiền xử lý có khóa chống chạy đồng thời.
+
+**Lấy kết quả về máy.** Từ thư mục gốc, tải riêng JSON, CSV và hai tệp split. Các lệnh sau dùng PowerShell. Kiểm tra các SHA-256 trước khi commit.
+
+```powershell
+New-Item -ItemType Directory -Force results/lightcurve | Out-Null
+$files = 'manifest.json','lazypredict_models.csv','validation_leaderboard.csv','frozen_policy.json','test_metrics.json','test_predictions.csv','compare_part1.json','compare_part1.csv'
+foreach ($file in $files) {
+    modal volume get kepler-lightcurve "/results/lightcurve/$file" "results/lightcurve/$file"
+    if ($LASTEXITCODE) { throw "Không tải được $file" }
+}
+modal volume get kepler-lightcurve /data/splits/lightcurve_split.json data/splits/lightcurve_split.json
+modal volume get kepler-lightcurve /data/splits/lightcurve_split.sha256 data/splits/lightcurve_split.sha256
+Get-FileHash data/splits/lightcurve_split.json -Algorithm SHA256
+Get-Content data/splits/lightcurve_split.sha256
+```
+
+### Chạy cục bộ
+
+Kích hoạt môi trường Python 3.11 riêng rồi cài thư viện. Lệnh smoke test chỉ ghi trong thư mục tạm, dùng 200 TCE giả và mô phỏng tải FITS, không cần tài khoản Modal.
+
+```bash
+python -m pip install -r requirements-lightcurve.txt
+python src/lightcurve/smoke_test.py
+```
+
+Nếu chạy toàn bộ ở máy cục bộ, đặt catalog ở `TCE_DR24.csv`. Ví dụ PowerShell dưới đây chạy tuần tự 64 shard. FLAML mặc định tìm kiếm 3.600 giây ở máy cục bộ. Nếu đã có NPZ đầy đủ, có thể bắt đầu từ `make_split.py` với đường dẫn `--npz` tương ứng.
+
+```powershell
+foreach ($i in 0..63) {
+    python src/lightcurve/preprocess.py --catalog TCE_DR24.csv --work-dir .deps/lightcurve --shard $i --num-shards 64
+    if ($LASTEXITCODE) { throw "Kiểm tra shard $i" }
+}
+$npz = ".deps/lightcurve/astronet_features.npz"
+python src/lightcurve/merge.py --catalog TCE_DR24.csv --work-dir .deps/lightcurve --npz $npz
+python src/lightcurve/make_split.py --npz $npz
+python src/lightcurve/select_model.py --npz $npz --n-jobs 8 --time-budget 3600
+python src/lightcurve/evaluate_test.py --npz $npz
+python src/lightcurve/compare_part1.py --npz $npz
+```
+
+Khi chỉ có catalog, có thể xem trước cách chia bằng `python src/lightcurve/make_split.py --catalog TCE_DR24.csv --split .deps/preview.json` sau khi tạo thư mục `.deps`. Bản xem trước chưa tính các trường hợp bị loại khi xử lý FITS. Lần chạy chính thức cần split tạo từ NPZ.
+
+## Phụ lục — Danh sách ưu tiên quan sát khí quyển
 
 Đầu vào là KOI `CONFIRMED` và TOI `CP/KP`, theo trạng thái của danh mục. Cả hai dùng biên Kopparapu, miền nhiệt độ sao 2.600–7.200 K và điều kiện `logg ≥ 4`. Danh sách ưu tiên gồm hành tinh có bán kính danh nghĩa ≤ 1,6 R⊕ trong vùng lạc quan hoặc có ít nhất 50% lượt mô phỏng hợp lệ đạt cả vùng bảo thủ và ngưỡng bán kính đó. Tìm dấu hiệu sinh học cần dữ liệu quan sát khí quyển. [Kopparapu và cộng sự](https://doi.org/10.1088/2041-8205/787/2/L29) · [NASA về quan sát khí quyển](https://science.nasa.gov/blogs/webb/2024/06/05/reconnaissance-of-potentially-habitable-worlds-with-nasas-webb/)
 
@@ -205,7 +306,7 @@ Cụm 0 nhận bức xạ trung vị lớn hơn và quanh sao nóng hơn. Trong 
 
 **Giới hạn của phân cụm.** Cụm 0 gộp hành tinh Kepler cỡ nhỏ (bán kính trung vị 2,19 R⊕) với hành tinh TESS cỡ lớn (10,71 R⊕). KMeans trên 3 đặc trưng này chủ yếu tách theo bức xạ và nhiệt độ sao, không tách được các nhóm hành tinh theo kích thước như sao Mộc nóng hay sub-Neptune. Silhouette 0,39 cũng cho thấy ranh giới giữa hai cụm không rõ. Nên đọc các cụm như cách mô tả hai mẫu danh mục khác nhau, không phải các loại hành tinh tách biệt. [Tọa độ PCA và cụm](results/habitability_clusters.csv) · [Biểu đồ PCA](results/habitability_pca.png)
 
-## Chạy lại và nghiệm thu
+## Chạy lại và nghiệm thu phần KOI, TESS và phụ lục
 
 Môi trường xác minh là **Python 3.14.7, Windows x64**, với các phiên bản ghim trong `requirements.txt`. Cả hai snapshot và hai manifest đã lưu trong repo. Chạy từ thư mục gốc.
 

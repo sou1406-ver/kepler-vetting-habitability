@@ -11,3 +11,8 @@ __pycache__/
 .env.*
 !.env.example
 data/gaia/kepler_targets.vot
+# Large light-curve inputs and intermediate products
+*.npz
+*.fits
+*.fits.gz
+.venv-lightcurve/

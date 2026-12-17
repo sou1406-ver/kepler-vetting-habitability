@@ -1,2 +1,5 @@
 # Preserve catalog snapshot bytes for SHA-256 verification on every platform.
 data/raw/*.csv -text
+# Keep byte-level hashes stable across Modal and Windows checkouts.
+data/splits/lightcurve_split.* -text
+results/lightcurve/* -text
