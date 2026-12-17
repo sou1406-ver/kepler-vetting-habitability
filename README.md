@@ -19,10 +19,13 @@ flowchart LR
 
 ## Dữ liệu
 
-| Bản dữ liệu | Số dòng | Nhãn gốc |
-|---|---:|---|
-| [Kepler KOI, 25/11/2026](data/raw/koi_cumulative_2026-11-25.csv) | 9.564 | CONFIRMED 2.748, FALSE POSITIVE 4.839, CANDIDATE 1.977 |
-| [TESS TOI, 09/12/2026](data/raw/toi_2026-12-09.csv) | 8.175 | CP 822, KP 609, FP 1.322, FA 98, PC 4.828, APC 494, chưa có nhãn 2 |
+| Nhóm sàng lọc | [Kepler KOI](data/raw/koi_cumulative_2026-11-25.csv) · 25/11/2026 | Số dòng | [TESS TOI](data/raw/toi_2026-12-09.csv) · 09/12/2026 | Số dòng |
+|---|---|---:|---|---:|
+| **0** · Đã xác nhận | `CONFIRMED` | 2.748 | `CP` 822 · `KP` 609 | 1.431 |
+| **1** · Tín hiệu giả | `FALSE POSITIVE` | 4.839 | `FP` 1.322 · `FA` 98 | 1.420 |
+| Ứng viên | `CANDIDATE` | 1.977 | `PC` 4.828 · `APC` 494 | 5.322 |
+| Chưa có nhãn | — | 0 | — | 2 |
+| **Tổng cộng** | | **9.564** | | **8.175** |
 
 Nhãn 0 gồm KOI `CONFIRMED` và TOI `CP/KP`. Nhãn 1 gồm KOI `FALSE POSITIVE` và TOI `FP/FA`. Gộp `FA` vào lớp 1 để đo khả năng gắn cờ cả báo động giả lẫn dương tính giả. `PC/APC` là ứng viên. Hai TOI thiếu nhãn được giữ trong bảng nghiệm thu và được chấm điểm sàng lọc, nằm ngoài mẫu tính chỉ số. Xem [SHA-256 của KOI và split](data/splits/cv_folds.json) và [SHA-256 của TOI](data/raw/toi_snapshot.json).
 
