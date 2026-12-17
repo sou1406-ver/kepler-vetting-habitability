@@ -78,6 +78,77 @@ Bốn hành tinh nhỏ thuộc danh sách ưu tiên quan sát khí quyển rơi 
 | Kepler-186 f | 129,95 | 13,10 | 3 | 0,26121 | 0,07556 / 0,98528 |
 | Kepler-1649 b | 8,69 | 9,60 | 1 | 0,30054 | 0,03930 / 0,99370 |
 
+### Giải thích mô hình và phân tích lỗi
+
+**Bán kính hành tinh (`koi_prad`) đứng đầu theo cả SHAP và mức giảm AP khi hoán vị.** Xét theo nhóm, G1 có tổng đóng góp lớn nhất, tiếp theo là G4. Hai trong bốn đặc trưng đứng đầu thuộc G4.
+
+Để tạo lại riêng báo cáo từ các tệp đã có, chạy từ thư mục gốc sau khi cài `requirements.txt`.
+
+```bash
+python src/explain_model.py
+python src/error_cases.py
+python src/make_figures.py
+```
+
+Script đầu fit lại XGBoost trên 6.068 dòng train với cấu hình đã khóa và một luồng. Trên Windows, Python 3.14.10, sai số tuyệt đối tối đa so với 1.519 điểm đã lưu là **0.0** (dung sai 1e-6). Script chỉ lưu dữ liệu giải thích. Hai script sau đọc lại [giá trị SHAP theo KOI](results/report/shap_test.npz), điểm và hành động đã công bố. [Thông số và phiên bản thư viện](results/report/explain_summary.json)
+
+#### Đặc trưng nào ảnh hưởng nhiều nhất?
+
+TreeSHAP dùng cả 29 cột sau bước lọc và biến đổi `log1p` của pipeline. XGBoost xử lý trực tiếp giá trị thiếu. SHAP dương đẩy log-odds về lớp giả, SHAP âm đẩy về lớp đã xác nhận. Bảng xếp theo trung bình trị tuyệt đối trên tập kiểm tra. Cột cuối đo mức giảm AP trung bình khi hoán vị từng cột đầu vào 20 lần với seed 42. [Đủ 29 cột và độ lệch chuẩn](results/report/feature_importance.csv)
+
+| Đặc trưng | Nhóm | Trung bình trị tuyệt đối SHAP | Mức giảm AP |
+|---|---|---:|---:|
+| `koi_prad` | G3 | 1.9744439878941829 | 0.009732540281660318 |
+| `koi_dikco_msky` | G4 | 1.8148269419612915 | 0.005935293560381694 |
+| `koi_max_mult_ev` | G1 | 1.1638486211574708 | 0.003461101494693852 |
+| `koi_dicco_msky` | G4 | 1.1427717517639575 | 0.0010820312628488649 |
+| `koi_ror` | G1 | 0.8393874120738521 | 0.0012632285551495482 |
+| `koi_dor` | G3 | 0.655513305096857 | 0.0010402708886352585 |
+| `koi_max_sngle_ev` | G1 | 0.6452921124843793 | 0.0007545568964996474 |
+| `koi_model_snr` | G1 | 0.6350786949140329 | 0.000612421281220471 |
+| `koi_smet` | G2 | 0.6294619042045143 | 6.643345233827702e-05 |
+| `koi_srho` | G3 | 0.6080189260347287 | 0.0005562694536081214 |
+
+[Tỷ trọng của mỗi nhóm](results/report/group_importance.csv) bằng tổng đóng góp tuyệt đối trung bình của các cột trong nhóm chia cho tổng của cả 29 cột.
+
+| G1 · Quá cảnh | G2 · Ngôi sao | G3 · Hành tinh suy ra | G4 · Tâm sáng và điểm ảnh |
+|---:|---:|---:|---:|
+| 31.781% | 11.0317% | 26.7131% | 30.4742% |
+
+#### Những tín hiệu cần xem lại
+
+Bảng gồm cả 7 ca đã xác nhận bị gắn cờ, 5 trong 9 tín hiệu giả được ưu tiên có điểm thấp nhất và 3 trong 77 ca xem thủ công gần 0.5 nhất. Xem thủ công là hành động chuyển cho người đánh giá, chưa phải kết luận sai.
+
+Trong 7 ca bị gắn cờ nhầm, 3 ca có SNR ≤ 15.4. Hai ca trong số đó thiếu cả 7 cột G4. Ở cả 5 tín hiệu giả được ưu tiên trong bảng, `koi_dikco_msky` có đóng góp âm mạnh nhất. Các ghi chú chỉ đánh dấu điều kiện quan sát được, không xác định nguyên nhân vật lý. Dấu “—” nghĩa là không có quy tắc nào khớp.
+
+| KOI và nhãn gốc | Điểm và hành động | Đẩy về phía giả (top 3) | Đẩy về phía thật (top 3) | Ghi chú |
+|---|---|---|---|---|
+| K00846.01<br>CONFIRMED | 0.994782<br>Gắn cờ | koi_ror (+2.69);<br>koi_smet (+2.07);<br>koi_max_sngle_ev (+1.95) | koi_dikco_msky (-1.29);<br>koi_srho (-1.05);<br>koi_model_snr (-0.73) | — |
+| K01102.03<br>CONFIRMED | 0.997658<br>Gắn cờ | koi_prad (+5.54);<br>koi_ror (+1.84);<br>koi_fwm_prao (+1.00) | koi_dikco_msky (-0.68);<br>koi_max_mult_ev (-0.67);<br>koi_max_sngle_ev (-0.66) | Bán kính > 15 R⊕ |
+| K01800.01<br>CONFIRMED | 0.998084<br>Gắn cờ | koi_prad (+3.64);<br>koi_ror (+2.06);<br>koi_impact (+1.47) | koi_dicco_msky (-1.01);<br>koi_model_snr (-0.69);<br>koi_max_mult_ev (-0.65) | Bán kính > 15 R⊕ |
+| K04772.02<br>CONFIRMED | 0.999886<br>Gắn cờ | koi_model_snr (+2.48);<br>koi_smet (+2.19);<br>koi_dikco_msky (+1.72) | koi_prad (-0.84);<br>koi_fwm_stat_sig (-0.45);<br>koi_depth (-0.31) | SNR ≤ 15.4, Thiếu 7 cột G4 |
+| K00279.03<br>CONFIRMED | 0.988388<br>Gắn cờ | koi_max_mult_ev (+6.17);<br>koi_model_snr (+2.49);<br>koi_smass (+0.77) | koi_smet (-1.13);<br>koi_prad (-0.94);<br>koi_max_sngle_ev (-0.75) | SNR ≤ 15.4 |
+| K01681.02<br>CONFIRMED | 0.998431<br>Gắn cờ | koi_dor (+2.48);<br>koi_dicco_msky (+1.69);<br>koi_dikco_msky (+1.47) | koi_max_sngle_ev (-0.48);<br>koi_insol (-0.44);<br>koi_slogg (-0.40) | — |
+| K03184.02<br>CONFIRMED | 0.998123<br>Gắn cờ | koi_model_snr (+2.53);<br>koi_max_mult_ev (+1.66);<br>koi_dikco_msky (+1.53) | koi_prad (-0.90);<br>koi_fwm_stat_sig (-0.39);<br>koi_incl (-0.39) | SNR ≤ 15.4, Thiếu 7 cột G4 |
+| K01390.01<br>FALSE POSITIVE | 0.0007702<br>Theo dõi | koi_depth (+0.54);<br>koi_max_sngle_ev (+0.43);<br>koi_period (+0.42) | koi_dikco_msky (-1.64);<br>koi_smet (-1.56);<br>koi_srho (-1.06) | — |
+| K00242.01<br>FALSE POSITIVE | 0.00129204<br>Theo dõi | koi_fwm_prao (+0.53);<br>koi_kepmag (+0.51);<br>koi_fwm_stat_sig (+0.50) | koi_dikco_msky (-2.00);<br>koi_smet (-1.59);<br>koi_model_snr (-1.27) | — |
+| K00081.01<br>FALSE POSITIVE | 0.00186011<br>Theo dõi | koi_steff (+1.41);<br>koi_smass (+0.82);<br>koi_fwm_sdeco (+0.63) | koi_dikco_msky (-1.47);<br>koi_smet (-1.43);<br>koi_model_snr (-1.30) | — |
+| K02306.01<br>FALSE POSITIVE | 0.00786969<br>Theo dõi | koi_dor (+1.28);<br>koi_period (+1.02);<br>koi_kepmag (+0.55) | koi_dikco_msky (-1.80);<br>koi_prad (-1.58);<br>koi_srho (-1.12) | — |
+| K05361.01<br>FALSE POSITIVE | 0.00907222<br>Theo dõi | koi_max_mult_ev (+1.86);<br>koi_steff (+1.33);<br>koi_smass (+1.11) | koi_dikco_msky (-1.42);<br>koi_prad (-1.37);<br>koi_max_sngle_ev (-1.06) | SNR ≤ 15.4, Thiếu 2 cột G4 |
+| K03230.01<br>FALSE POSITIVE | 0.500817<br>Xem thủ công | koi_dor (+3.87);<br>koi_duration (+2.09);<br>koi_srho (+0.92) | koi_prad (-1.05);<br>koi_max_mult_ev (-0.96);<br>koi_dikco_msky (-0.76) | Thiếu 2 cột G4 |
+| K07362.01<br>FALSE POSITIVE | 0.508999<br>Xem thủ công | koi_dor (+3.09);<br>koi_insol (+1.28);<br>koi_steff (+1.17) | koi_dikco_msky (-1.58);<br>koi_smet (-1.08);<br>koi_max_mult_ev (-1.01) | — |
+| K00961.03<br>CONFIRMED | 0.482767<br>Xem thủ công | koi_dikco_msky (+3.92);<br>koi_smet (+1.36);<br>koi_period (+0.47) | koi_prad (-1.42);<br>koi_max_mult_ev (-1.11);<br>koi_dicco_msky (-1.02) | — |
+
+[Bảng SHAP hai chiều](results/report/error_cases.md) · [CSV gồm ba đóng góp mạnh nhất mỗi chiều, giá trị gốc và cả bảy cột G4](results/report/error_cases.csv)
+
+#### Hình báo cáo
+
+- Phân loại nhị phân tại Kepler — [Precision–Recall](results/report/figures/pr_curve_test.png), [ROC](results/report/figures/roc_curve_test.png), [ma trận nhầm lẫn](results/report/figures/confusion_test.png).
+- Sàng lọc theo hai ngưỡng — [ba hành động](results/report/figures/action_breakdown_test.png), [phân bố điểm](results/report/figures/score_hist_test.png).
+- Kiểm định chéo — [năm mô hình](results/report/figures/model_comparison.png), [các tổ hợp đặc trưng](results/report/figures/feature_group_ablation.png).
+- Giải thích — [15 đặc trưng theo SHAP](results/report/figures/shap_summary.png), [tỷ trọng bốn nhóm](results/report/figures/group_importance.png).
+- Chuyển miền — [Kepler và hai mẫu TESS](results/report/figures/tess_transfer.png). Cần lưu ý cả số đặc trưng và kính quan sát đều thay đổi giữa Kepler và TESS.
+
 ## Phần 2 — Danh sách ưu tiên quan sát khí quyển
 
 Đầu vào là KOI `CONFIRMED` và TOI `CP/KP`, theo trạng thái của danh mục. Cả hai dùng biên Kopparapu, miền nhiệt độ sao 2.600–7.200 K và điều kiện `logg ≥ 4`. Danh sách ưu tiên gồm hành tinh có bán kính danh nghĩa ≤ 1,6 R⊕ trong vùng lạc quan hoặc có ít nhất 50% lượt mô phỏng hợp lệ đạt cả vùng bảo thủ và ngưỡng bán kính đó. Tìm dấu hiệu sinh học cần dữ liệu quan sát khí quyển. [Kopparapu và cộng sự](https://doi.org/10.1088/2041-8205/787/2/L29) · [NASA về quan sát khí quyển](https://science.nasa.gov/blogs/webb/2024/06/05/reconnaissance-of-potentially-habitable-worlds-with-nasas-webb/)
@@ -120,6 +191,9 @@ python src/evaluate_screening.py transfer
 python src/tess_overlap.py
 python src/compare_habitability.py
 python src/acceptance_catalog.py
+python src/explain_model.py
+python src/error_cases.py
+python src/make_figures.py
 python src/acceptance_catalog.py --check
 ```
 
