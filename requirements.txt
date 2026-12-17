@@ -13,6 +13,7 @@ pyparsing==3.3.3
 python-dateutil==4.0.0
 scikit-learn==1.9.1
 scipy==1.18.1
+shap==0.54.1
 threadpoolctl==3.8.0
 tzdata==2026.6
 xgboost==3.4.1

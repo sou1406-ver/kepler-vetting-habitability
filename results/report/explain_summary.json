@@ -1,0 +1,97 @@
+{
+  "top_10": [
+    {
+      "feature": "koi_prad",
+      "group": "G3",
+      "mean_abs_shap": 1.9744439878941829,
+      "perm_importance_mean": 0.009732540281660318,
+      "perm_importance_std": 0.0011152357985841472
+    },
+    {
+      "feature": "koi_dikco_msky",
+      "group": "G4",
+      "mean_abs_shap": 1.8148269419612915,
+      "perm_importance_mean": 0.005935293560381694,
+      "perm_importance_std": 0.0008313485769620341
+    },
+    {
+      "feature": "koi_max_mult_ev",
+      "group": "G1",
+      "mean_abs_shap": 1.1638486211574708,
+      "perm_importance_mean": 0.003461101494693852,
+      "perm_importance_std": 0.0005318249071679157
+    },
+    {
+      "feature": "koi_dicco_msky",
+      "group": "G4",
+      "mean_abs_shap": 1.1427717517639575,
+      "perm_importance_mean": 0.0010820312628488649,
+      "perm_importance_std": 0.0003271140727824328
+    },
+    {
+      "feature": "koi_ror",
+      "group": "G1",
+      "mean_abs_shap": 0.8393874120738521,
+      "perm_importance_mean": 0.0012632285551495482,
+      "perm_importance_std": 0.00025853735150814874
+    },
+    {
+      "feature": "koi_dor",
+      "group": "G3",
+      "mean_abs_shap": 0.655513305096857,
+      "perm_importance_mean": 0.0010402708886352585,
+      "perm_importance_std": 0.0001948402720553999
+    },
+    {
+      "feature": "koi_max_sngle_ev",
+      "group": "G1",
+      "mean_abs_shap": 0.6452921124843793,
+      "perm_importance_mean": 0.0007545568964996474,
+      "perm_importance_std": 0.00030310120403641863
+    },
+    {
+      "feature": "koi_model_snr",
+      "group": "G1",
+      "mean_abs_shap": 0.6350786949140329,
+      "perm_importance_mean": 0.000612421281220471,
+      "perm_importance_std": 0.00021843678238944842
+    },
+    {
+      "feature": "koi_smet",
+      "group": "G2",
+      "mean_abs_shap": 0.6294619042045143,
+      "perm_importance_mean": 6.643345233827702e-05,
+      "perm_importance_std": 0.00020537572212551064
+    },
+    {
+      "feature": "koi_srho",
+      "group": "G3",
+      "mean_abs_shap": 0.6080189260347287,
+      "perm_importance_mean": 0.0005562694536081214,
+      "perm_importance_std": 0.00032913812380445213
+    }
+  ],
+  "group_share_pct": {
+    "G1": 31.781,
+    "G2": 11.0317,
+    "G3": 26.7131,
+    "G4": 30.4742
+  },
+  "max_abs_score_error": 0.0,
+  "matches_within_1e_6": true,
+  "test_rows": 1519,
+  "retained_features": 29,
+  "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.8.0",
+    "narwhals": "2.31.0",
+    "cloudpickle": "3.1.3",
+    "shap": "0.54.1",
+    "matplotlib": "3.11.0"
+  }
+}
