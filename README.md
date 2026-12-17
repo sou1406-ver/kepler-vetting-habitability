@@ -121,23 +121,23 @@ Bảng gồm cả 7 ca đã xác nhận bị gắn cờ, 5 trong 9 tín hiệu g
 
 Trong 7 ca bị gắn cờ nhầm, 3 ca có SNR ≤ 15.4. Hai ca trong số đó thiếu cả 7 cột G4. Ở cả 5 tín hiệu giả được ưu tiên trong bảng, `koi_dikco_msky` có đóng góp âm mạnh nhất. Các ghi chú chỉ đánh dấu điều kiện quan sát được, không xác định nguyên nhân vật lý. Dấu “—” nghĩa là không có quy tắc nào khớp.
 
-| KOI | Nhãn gốc | Điểm | Hành động | Ghi chú |
-|---|---|---:|---|---|
-| K00846.01 | CONFIRMED | 0.994782 | Gắn cờ | — |
-| K01102.03 | CONFIRMED | 0.997658 | Gắn cờ | Bán kính > 15 R⊕ |
-| K01800.01 | CONFIRMED | 0.998084 | Gắn cờ | Bán kính > 15 R⊕ |
-| K04772.02 | CONFIRMED | 0.999886 | Gắn cờ | SNR ≤ 15.4, Thiếu 7 cột G4 |
-| K00279.03 | CONFIRMED | 0.988388 | Gắn cờ | SNR ≤ 15.4 |
-| K01681.02 | CONFIRMED | 0.998431 | Gắn cờ | — |
-| K03184.02 | CONFIRMED | 0.998123 | Gắn cờ | SNR ≤ 15.4, Thiếu 7 cột G4 |
-| K01390.01 | FALSE POSITIVE | 0.0007702 | Theo dõi | — |
-| K00242.01 | FALSE POSITIVE | 0.00129204 | Theo dõi | — |
-| K00081.01 | FALSE POSITIVE | 0.00186011 | Theo dõi | — |
-| K02306.01 | FALSE POSITIVE | 0.00786969 | Theo dõi | — |
-| K05361.01 | FALSE POSITIVE | 0.00907222 | Theo dõi | SNR ≤ 15.4, Thiếu 2 cột G4 |
-| K03230.01 | FALSE POSITIVE | 0.500817 | Xem thủ công | Thiếu 2 cột G4 |
-| K07362.01 | FALSE POSITIVE | 0.508999 | Xem thủ công | — |
-| K00961.03 | CONFIRMED | 0.482767 | Xem thủ công | — |
+| KOI và nhãn gốc | Điểm và hành động | Đẩy về phía giả (top 3) | Đẩy về phía thật (top 3) | Ghi chú |
+|---|---|---|---|---|
+| K00846.01<br>CONFIRMED | 0.994782<br>Gắn cờ | koi_ror (+2.69);<br>koi_smet (+2.07);<br>koi_max_sngle_ev (+1.95) | koi_dikco_msky (-1.29);<br>koi_srho (-1.05);<br>koi_model_snr (-0.73) | — |
+| K01102.03<br>CONFIRMED | 0.997658<br>Gắn cờ | koi_prad (+5.54);<br>koi_ror (+1.84);<br>koi_fwm_prao (+1.00) | koi_dikco_msky (-0.68);<br>koi_max_mult_ev (-0.67);<br>koi_max_sngle_ev (-0.66) | Bán kính > 15 R⊕ |
+| K01800.01<br>CONFIRMED | 0.998084<br>Gắn cờ | koi_prad (+3.64);<br>koi_ror (+2.06);<br>koi_impact (+1.47) | koi_dicco_msky (-1.01);<br>koi_model_snr (-0.69);<br>koi_max_mult_ev (-0.65) | Bán kính > 15 R⊕ |
+| K04772.02<br>CONFIRMED | 0.999886<br>Gắn cờ | koi_model_snr (+2.48);<br>koi_smet (+2.19);<br>koi_dikco_msky (+1.72) | koi_prad (-0.84);<br>koi_fwm_stat_sig (-0.45);<br>koi_depth (-0.31) | SNR ≤ 15.4, Thiếu 7 cột G4 |
+| K00279.03<br>CONFIRMED | 0.988388<br>Gắn cờ | koi_max_mult_ev (+6.17);<br>koi_model_snr (+2.49);<br>koi_smass (+0.77) | koi_smet (-1.13);<br>koi_prad (-0.94);<br>koi_max_sngle_ev (-0.75) | SNR ≤ 15.4 |
+| K01681.02<br>CONFIRMED | 0.998431<br>Gắn cờ | koi_dor (+2.48);<br>koi_dicco_msky (+1.69);<br>koi_dikco_msky (+1.47) | koi_max_sngle_ev (-0.48);<br>koi_insol (-0.44);<br>koi_slogg (-0.40) | — |
+| K03184.02<br>CONFIRMED | 0.998123<br>Gắn cờ | koi_model_snr (+2.53);<br>koi_max_mult_ev (+1.66);<br>koi_dikco_msky (+1.53) | koi_prad (-0.90);<br>koi_fwm_stat_sig (-0.39);<br>koi_incl (-0.39) | SNR ≤ 15.4, Thiếu 7 cột G4 |
+| K01390.01<br>FALSE POSITIVE | 0.0007702<br>Theo dõi | koi_depth (+0.54);<br>koi_max_sngle_ev (+0.43);<br>koi_period (+0.42) | koi_dikco_msky (-1.64);<br>koi_smet (-1.56);<br>koi_srho (-1.06) | — |
+| K00242.01<br>FALSE POSITIVE | 0.00129204<br>Theo dõi | koi_fwm_prao (+0.53);<br>koi_kepmag (+0.51);<br>koi_fwm_stat_sig (+0.50) | koi_dikco_msky (-2.00);<br>koi_smet (-1.59);<br>koi_model_snr (-1.27) | — |
+| K00081.01<br>FALSE POSITIVE | 0.00186011<br>Theo dõi | koi_steff (+1.41);<br>koi_smass (+0.82);<br>koi_fwm_sdeco (+0.63) | koi_dikco_msky (-1.47);<br>koi_smet (-1.43);<br>koi_model_snr (-1.30) | — |
+| K02306.01<br>FALSE POSITIVE | 0.00786969<br>Theo dõi | koi_dor (+1.28);<br>koi_period (+1.02);<br>koi_kepmag (+0.55) | koi_dikco_msky (-1.80);<br>koi_prad (-1.58);<br>koi_srho (-1.12) | — |
+| K05361.01<br>FALSE POSITIVE | 0.00907222<br>Theo dõi | koi_max_mult_ev (+1.86);<br>koi_steff (+1.33);<br>koi_smass (+1.11) | koi_dikco_msky (-1.42);<br>koi_prad (-1.37);<br>koi_max_sngle_ev (-1.06) | SNR ≤ 15.4, Thiếu 2 cột G4 |
+| K03230.01<br>FALSE POSITIVE | 0.500817<br>Xem thủ công | koi_dor (+3.87);<br>koi_duration (+2.09);<br>koi_srho (+0.92) | koi_prad (-1.05);<br>koi_max_mult_ev (-0.96);<br>koi_dikco_msky (-0.76) | Thiếu 2 cột G4 |
+| K07362.01<br>FALSE POSITIVE | 0.508999<br>Xem thủ công | koi_dor (+3.09);<br>koi_insol (+1.28);<br>koi_steff (+1.17) | koi_dikco_msky (-1.58);<br>koi_smet (-1.08);<br>koi_max_mult_ev (-1.01) | — |
+| K00961.03<br>CONFIRMED | 0.482767<br>Xem thủ công | koi_dikco_msky (+3.92);<br>koi_smet (+1.36);<br>koi_period (+0.47) | koi_prad (-1.42);<br>koi_max_mult_ev (-1.11);<br>koi_dicco_msky (-1.02) | — |
 
 [Bảng SHAP hai chiều](results/report/error_cases.md) · [CSV gồm ba đóng góp mạnh nhất mỗi chiều, giá trị gốc và cả bảy cột G4](results/report/error_cases.csv)
 

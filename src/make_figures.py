@@ -74,7 +74,7 @@ def decisions(y, scores, actions, metrics, policy):
     for (i, j), n in np.ndenumerate(cm):
         color = "white" if i == j else INK
         ax.text(j, i - .08, str(n), color=color, ha="center", va="center", weight="bold", size=22)
-        ax.text(j, i + .15, f"{fractions[i,j]:.2%}", color=color, ha="center", va="center", size=13)
+        ax.text(j, i + .15, f"{fractions[i, j]:.1%}", color=color, ha="center", va="center", size=13)
     ax.set_xticks([0, 1], list(LABELS))
     ax.set_yticks([0, 1], list(LABELS))
     ax.set(xlabel="Dự đoán", ylabel="Nhãn thật")
@@ -160,10 +160,10 @@ def explanations():
     names = [r["group"] + "   " + label for r, label in zip(groups, labels)]
     shares = [float(r["share_pct"]) for r in groups]
     bars = ax.barh(names, shares, color=[TEAL if n == max(shares) else BLUE for n in shares], height=.58)
-    ax.bar_label(bars, labels=[r["share_pct"] + "%" for r in groups], padding=6)
+    ax.bar_label(bars, labels=[f"{share:.1f}%" for share in shares], padding=6)
     ax.grid(False)
     ax.invert_yaxis()
-    ax.xaxis.set_major_formatter(PercentFormatter(100))
+    ax.xaxis.set_major_formatter(PercentFormatter(100, decimals=1))
     ax.set_xlim(0, max(shares) * 1.3)
     save(ax, "group_importance")
 

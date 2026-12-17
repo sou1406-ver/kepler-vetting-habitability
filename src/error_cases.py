@@ -45,7 +45,7 @@ def main():
               "koi_period", *FEATURE_GROUPS["G4"])
     cases = []
     lines = [
-        "| KOI | Nhãn gốc | Điểm | Hành động | SHAP dương lớn nhất | SHAP âm nhỏ nhất | Ghi chú |",
+        "| KOI | Nhãn gốc | Điểm | Hành động | Đẩy về phía giả (top 3) | Đẩy về phía thật (top 3) | Ghi chú |",
         "|---|---|---:|---|---|---|---|",
     ]
     for i in select_cases(test, predictions, policy["binary_threshold"]):
@@ -55,6 +55,7 @@ def main():
         strongest = []
         for direction, sign in (("false", 1), ("confirmed", -1)):
             indices = [j for j in np.argsort(-sign * values[i]) if sign * values[i, j] > 0]
+            contributions = []
             for rank in range(3):
                 j = indices[rank] if rank < len(indices) else None
                 name = policy["features"][j] if j is not None else ""
@@ -62,8 +63,9 @@ def main():
                 case[prefix + "_feature"] = name
                 case[prefix + "_shap"] = values[i, j] if name else ""
                 case[prefix + "_raw"] = row[name] if name else ""
-                if rank == 0:
-                    strongest.append(f"{name} ({values[i, j]:+.3f})" if name else "—")
+                if name:
+                    contributions.append(f"{name} ({values[i, j]:+.2f})")
+            strongest.append("; ".join(contributions) or "—")
         case["note"] = note(row, policy["low_snr_cutoff"])
         cases.append(case)
         lines.append("| " + " | ".join([row["kepoi_name"], row[LABEL_COLUMN],
