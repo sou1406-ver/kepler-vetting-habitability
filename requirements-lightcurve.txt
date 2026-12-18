@@ -13,3 +13,5 @@ xgboost==2.1.4
 lightgbm==4.6.0
 lazypredict==0.2.16
 catboost==1.2.8
+shap==0.48.0
+matplotlib==3.11.2

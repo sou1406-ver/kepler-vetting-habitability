@@ -132,3 +132,24 @@ def evaluate_test():
 @app.local_entrypoint()
 def compare_part1():
     prepare.remote("compare_part1")
+
+
+@app.function(**RESOURCES, cpu=CPU, memory=16384, timeout=3600, max_containers=1)
+def build_report(run_name: str):
+    args = [*NPZ, *SPLIT, *OUT]
+    if run_name:
+        if Path(run_name).name != run_name or run_name == "..":
+            raise ValueError("Expected a single report directory name")
+        args += ["--report-dir", f"{OUT[1]}/report/{run_name}"]
+    if not locks.put("report", True, skip_if_exists=True):
+        raise RuntimeError("Report already running")
+    try:
+        for step in ("explain", "error_cases", "figures"):
+            invoke(step, args)
+    finally:
+        locks.pop("report")
+
+
+@app.local_entrypoint()
+def report(run_name: str = ""):
+    build_report.remote(run_name)
