@@ -1,0 +1,118 @@
+{
+  "npz_sha256": "6160bc1b1378fc9f1cef6ffbaa86e664156389941d122f899fd27b79ead273a1",
+  "split_sha256": "33e7919dbe24c18238a4130e11b3ceb7497e2e78fc965c625f72fbd62c6dea97",
+  "policy_sha256": "4fad6827149400d77256366ee30d8ae42da1d18150f2cf86aefc6cf69a76a280",
+  "test_rows": 2285,
+  "n_features": 2242,
+  "model": "LGBMClassifier",
+  "threshold": 0.486813885431104,
+  "max_abs_score_error": 2.7755575615628914e-16,
+  "matches_within_1e_6": true,
+  "top_15": [
+    {
+      "feature": "local_std",
+      "group": "local_stats",
+      "mean_abs_shap": 0.9159789323759122
+    },
+    {
+      "feature": "local_q25",
+      "group": "local_stats",
+      "mean_abs_shap": 0.7466981046835214
+    },
+    {
+      "feature": "center_15_mean",
+      "group": "local_center",
+      "mean_abs_shap": 0.48831854171035755
+    },
+    {
+      "feature": "local_below_neg_0.1",
+      "group": "local_stats",
+      "mean_abs_shap": 0.3643170814951079
+    },
+    {
+      "feature": "global_bin_1000",
+      "group": "global_raw",
+      "mean_abs_shap": 0.3564203028075785
+    },
+    {
+      "feature": "local_q95",
+      "group": "local_stats",
+      "mean_abs_shap": 0.3449049797125799
+    },
+    {
+      "feature": "local_asymmetry",
+      "group": "local_stats",
+      "mean_abs_shap": 0.3393754142372414
+    },
+    {
+      "feature": "local_bin_110",
+      "group": "local_raw",
+      "mean_abs_shap": 0.333104066456368
+    },
+    {
+      "feature": "global_bin_0999",
+      "group": "global_raw",
+      "mean_abs_shap": 0.3214862199303073
+    },
+    {
+      "feature": "global_bin_1001",
+      "group": "global_raw",
+      "mean_abs_shap": 0.32036052435583257
+    },
+    {
+      "feature": "local_bin_090",
+      "group": "local_raw",
+      "mean_abs_shap": 0.30830375319914194
+    },
+    {
+      "feature": "global_mean",
+      "group": "global_stats",
+      "mean_abs_shap": 0.2794304838958502
+    },
+    {
+      "feature": "local_std_diff",
+      "group": "local_stats",
+      "mean_abs_shap": 0.24183088866683283
+    },
+    {
+      "feature": "local_q75",
+      "group": "local_stats",
+      "mean_abs_shap": 0.22335596247144032
+    },
+    {
+      "feature": "local_bin_115",
+      "group": "local_raw",
+      "mean_abs_shap": 0.21056334701146606
+    }
+  ],
+  "group_share_pct": {
+    "global_raw": 61.55325858020253,
+    "local_raw": 18.576424936790833,
+    "global_stats": 2.9723019448008894,
+    "local_stats": 12.987519867208459,
+    "local_center": 3.9104946709972954
+  },
+  "shap_output": "raw PC log odds",
+  "permutation_baseline_ap": 0.9391237105517676,
+  "permutation_repeats": 10,
+  "permutation_seed": 123,
+  "versions": {
+    "python": "3.11.12",
+    "numpy": "1.26.4",
+    "scipy": "1.14.1",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.5.2",
+    "flaml": "2.8.0",
+    "lazypredict": "0.2.16",
+    "xgboost": "2.1.4",
+    "lightgbm": "4.6.0",
+    "catboost": "1.2.8",
+    "threadpoolctl": "3.6.0",
+    "astropy": "6.1.7",
+    "pydl": "1.0.1",
+    "requests": "2.32.5",
+    "urllib3": "2.8.1",
+    "shap": "0.48.0",
+    "matplotlib": "3.11.2"
+  }
+}

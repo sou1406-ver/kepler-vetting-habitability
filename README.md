@@ -12,7 +12,7 @@ Khi một ngôi sao mờ đi theo chu kỳ, tín hiệu có thể đến từ h�
 
 Trong phần 1, chính sách sàng lọc gắn cờ 909/969 tín hiệu giả, gắn cờ nhầm 7/550 hành tinh đã xác nhận và chuyển 77 ca cho người đánh giá.
 
-[Kiểm tra kết quả đã lưu](#kiem-tra) · [Rủi ro rò rỉ nhãn](#g4) · [Ghép hai danh mục](#doi-chieu) · [Chạy trên Modal](#modal) · [Chạy cục bộ](#local) · [Phụ lục khí quyển](#phu-luc)
+[Kiểm tra kết quả đã lưu](#kiem-tra) · [Rủi ro rò rỉ nhãn](#g4) · [Ghép hai danh mục](#doi-chieu) · [Giải thích phần 2](#dr24-report) · [Chạy trên Modal](#modal) · [Chạy cục bộ](#local) · [Phụ lục khí quyển](#phu-luc)
 
 <a id="koi"></a>
 
@@ -306,6 +306,88 @@ Hai notebook cũ từng dùng 15.532 và 15.737 mẫu. Lần chạy này dùng d
 **Mỗi KOI chỉ được tính một lần.** Hai tín hiệu phải cùng `kepid` và thỏa `abs(koi_period / tce_period - 1) <= 0.01`. Chương trình ưu tiên 1.057 cặp khớp số thứ tự (`match_by=number`) và loại 58 cặp trùng số thứ tự nhưng lệch chu kỳ quá 1%. Với KOI chưa ghép, chỉ giữ cặp theo chu kỳ nếu trên cùng sao có đúng một TCE phù hợp và TCE đó cũng chỉ khớp một KOI. Có 27 cặp như vậy (`match_by=period`).
 
 **Ảnh hưởng của việc ghép trùng.** Trong 1.290 cặp ban đầu, 190 KOI đã khớp số thứ tự còn được ghép thêm theo chu kỳ. Cả 206 dòng dư đều thuộc lớp tín hiệu giả. Loại các dòng này giúp mỗi KOI có cùng trọng số. Điểm test riêng của hai phần giữ nguyên.
+
+<a id="dr24-report"></a>
+
+## Phần 2: Giải thích mô hình và phân tích lỗi
+
+**LightGBM dùng thông tin ở đâu trên đường cong?** Các điểm toàn chu kỳ chiếm 61,6% tổng độ lớn SHAP. Tuy nhiên, khi hoán vị cả nhóm, làm xáo trộn 201 điểm quanh quá cảnh khiến AP giảm nhiều nhất. Hai phép đo trả lời hai câu hỏi khác nhau. Tổng SHAP cộng đóng góp của từng cột nên chịu ảnh hưởng của số cột trong nhóm. Hoán vị đo mức giảm khả năng xếp hạng khi các giá trị của nhóm được chuyển sang tín hiệu khác.
+
+| Nhóm | Số cột | Tỷ trọng SHAP | Mức giảm AP trung bình ± độ lệch chuẩn |
+|---|---:|---:|---:|
+| `global_raw` | 2001 | 61.6% | 0.137158 ± 0.006090 |
+| `local_raw` | 201 | 18.6% | 0.158978 ± 0.014393 |
+| `local_stats` | 15 | 13.0% | 0.095991 ± 0.010224 |
+| `local_center` | 10 | 3.9% | 0.009866 ± 0.004060 |
+| `global_stats` | 15 | 3.0% | 0.008267 ± 0.001352 |
+
+[Tỷ trọng theo nhóm](results/lightcurve/report/group_importance.csv) dùng tổng trung bình trị tuyệt đối SHAP trên 2.285 TCE test. Mỗi lần hoán vị dùng cùng một thứ tự dòng cho mọi cột trong nhóm, giữ các nhóm khác cố định. Mỗi nhóm được thử 10 lần với seed 123. Các nhóm có chung nguồn dữ liệu nên mức giảm AP không cộng được với nhau.
+
+Trong [30 đặc trưng đứng đầu](results/lightcurve/report/feature_importance_top30.csv), năm cột quan trọng nhất là độ lệch chuẩn cục bộ (`local_std`), phân vị 25% (`local_q25`), trung bình 15 ô giữa (`center_15_mean`), tỷ lệ ô cục bộ dưới −0,1 (`local_below_neg_0.1`) và ô giữa toàn chu kỳ (`global_bin_1000`). Chỉ số ô bắt đầu từ 0. Trên hình dưới, trục cục bộ được chuẩn hóa theo từng cửa sổ nên cùng một vị trí có thể ứng với số giờ khác nhau giữa các sao.
+
+![SHAP theo pha toàn chu kỳ và vị trí quanh quá cảnh](results/lightcurve/report/figures/shap_by_phase.png)
+
+### Kiểm tra 13 trường hợp
+
+Năm PC bị bỏ sót được chọn theo điểm thấp nhất. Năm tín hiệu bị nhận nhầm là PC có điểm cao nhất đều thuộc AFP. Ba ca gần ngưỡng nhất gồm hai dự đoán đúng và một AFP bị nhận nhầm. Các ví dụ được chọn có chủ đích nên không đại diện cho tỷ lệ lỗi chung.
+
+Bảng rút gọn giữ cột SHAP mạnh nhất theo mỗi chiều. Giá trị có dấu đo đóng góp vào log-odds của PC. [Bảng đầy đủ](results/lightcurve/report/error_cases.md) ghi ba cột mỗi chiều, chu kỳ, mã sao, ghi chú theo quy tắc và thông tin phần 1 khi ghép được KOI. [CSV](results/lightcurve/report/error_cases.csv) giữ nguyên độ chính xác của điểm.
+
+| Nhóm | TCE | Nhãn DR24 | p(PC) | Đẩy về PC | Đẩy về AFP/NTP |
+|---|---|---|---:|---|---|
+| Bỏ sót PC | `007434875_02` | PC | 0.000091 | `global_below_neg_0.5 (+0.64)` | `center_15_mean (-1.62)` |
+| Bỏ sót PC | `010676927_01` | PC | 0.000173 | `local_std (+0.97)` | `local_bin_115 (-0.47)` |
+| Bỏ sót PC | `009473078_01` | PC | 0.001928 | `local_std (+0.91)` | `center_61_mean (-0.54)` |
+| Bỏ sót PC | `010555365_01` | PC | 0.002255 | `local_std (+0.94)` | `global_mean (-0.99)` |
+| Bỏ sót PC | `008561063_01` | PC | 0.002728 | `local_std (+1.01)` | `global_mean (-0.71)` |
+| Nhầm thành PC | `011069176_01` | AFP | 0.999977 | `local_std (+1.40)` | `global_bin_1996 (-0.14)` |
+| Nhầm thành PC | `007379385_01` | AFP | 0.999904 | `local_std (+1.27)` | `global_bin_0003 (-0.20)` |
+| Nhầm thành PC | `006851425_01` | AFP | 0.999853 | `local_std (+1.42)` | `global_mean (-0.41)` |
+| Nhầm thành PC | `005872150_02` | AFP | 0.999631 | `local_std (+1.24)` | `global_mean (-0.31)` |
+| Nhầm thành PC | `009996632_01` | AFP | 0.999464 | `local_std (+1.26)` | `global_mean (-0.28)` |
+| Gần ngưỡng | `004365442_01` | AFP | 0.485544 | `local_std (+1.06)` | `global_bin_1054 (-0.19)` |
+| Gần ngưỡng | `008326342_01` | PC | 0.492599 | `local_q25 (+0.98)` | `local_bin_110 (-0.43)` |
+| Gần ngưỡng | `002445975_01` | AFP | 0.494638 | `local_std (+1.40)` | `global_mean (-0.58)` |
+
+Ví dụ, `007434875_02` là PC bị bỏ sót. Trung bình của 15 ô quanh tâm đóng góp −1,62 vào log-odds của PC. SHAP mô tả cách mô hình ra quyết định. Muốn xác định nguyên nhân vật lý cần thêm quan sát.
+
+### Danh sách hình
+
+| Nội dung | Hình PNG 200 dpi |
+|---|---|
+| Hiệu năng trên test | [Precision–Recall](results/lightcurve/report/figures/pr_curve_test.png) · [ROC](results/lightcurve/report/figures/roc_curve_test.png) · [Ma trận nhầm lẫn](results/lightcurve/report/figures/confusion_test.png) · [Điểm theo nhãn DR24](results/lightcurve/report/figures/score_hist_test.png) |
+| Chọn mô hình | [LazyPredict và FLAML](results/lightcurve/report/figures/model_comparison.png) · [Tỷ lệ PC theo tập](results/lightcurve/report/figures/split_distribution.png) |
+| Tầm quan trọng | [SHAP và hoán vị theo nhóm](results/lightcurve/report/figures/group_importance.png) · [SHAP dọc theo pha](results/lightcurve/report/figures/shap_by_phase.png) |
+| Đường cong từng ca | [6 ca đúng](results/lightcurve/report/figures/example_views.png) · [13 ca cần xem lại](results/lightcurve/report/figures/error_views.png) |
+| So sánh trên 1.084 KOI | [F1, AP, ROC-AUC và ma trận đúng/sai](results/lightcurve/report/figures/part1_vs_part2.png) |
+
+Tỷ lệ PC tăng từ 21,0% trên validation lên 28,6% trên test. Cùng lúc, precision giảm từ 0,8974 xuống 0,8758 và recall giảm từ 0,9313 xuống 0,8851. Cả hai góp phần làm F1 giảm từ 0,9140 xuống 0,8804. Riêng tỷ lệ PC chưa đủ để kết luận nguyên nhân. Tập validation còn được dùng để chọn mô hình và ngưỡng qua 527 lượt thử.
+
+Trên tập KOI chung, hai mô hình cùng đúng ở 959 ca và cùng sai ở 7 ca. Trong 118 ca còn lại, chỉ phần 1 đúng ở 101 ca và chỉ phần 2 đúng ở 17 ca.
+
+### Tạo lại báo cáo từ dự đoán đã lưu
+
+[Script giải thích](src/lightcurve/explain.py) dùng cấu hình đã khóa và chỉ fit trên train đã tăng cường. So với `p_planet` đã lưu, sai số tuyệt đối lớn nhất là **`2.7755575615628914e-16`** (dưới `1e-6`). [Bản tóm tắt](results/lightcurve/report/explain_summary.json) lưu 15 cột đứng đầu, phiên bản thư viện và kết quả đối chiếu. Script phân tích lỗi và vẽ hình dùng điểm gốc. Không gọi lại bước chọn mô hình, đánh giá test hay ghép KOI.
+
+Chạy cục bộ từ thư mục gốc với Python 3.11 và đúng NPZ đã dùng để chia tập. Chọn thư mục mới để giữ nguyên báo cáo đã công bố.
+
+```powershell
+python -m pip install -r requirements-lightcurve.txt
+$npz = ".deps/lightcurve/astronet_features.npz"
+$out = "results/lightcurve/report/local"
+python src/lightcurve/explain.py --npz $npz --report-dir $out
+python src/lightcurve/error_cases.py --npz $npz --report-dir $out
+python src/lightcurve/figures.py --npz $npz --report-dir $out
+```
+
+Trên Modal, Volume cần có NPZ, split và các kết quả gốc, gồm bản ghép 1.084 KOI. Lần đầu tạo báo cáo trong thư mục trống có thể bỏ `--run-name`. Với Volume đã có báo cáo, chọn tên mới như ví dụ sau.
+
+```bash
+modal run src/lightcurve/modal_app.py::report --run-name replay
+modal volume get kepler-lightcurve /results/lightcurve/report/replay results/lightcurve/report/replay
+```
+
+Tệp `shap_by_phase.npz` chứa trung bình |SHAP| theo vị trí và các đóng góp có dấu mạnh nhất của từng TCE. Tệp này nằm trên Volume và có thể tạo lại bằng script đầu tiên. Git chỉ lưu CSV, JSON, Markdown và PNG của báo cáo.
 
 <a id="kiem-tra"></a>
 
