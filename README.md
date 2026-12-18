@@ -6,7 +6,7 @@ Khi độ sáng của một ngôi sao giảm theo chu kỳ, làm thế nào đ�
 |---|---|---|---|
 | [Phần 1 · Dữ liệu bảng](#koi) | 29 đặc trưng Kepler KOI | Tín hiệu giả (`FALSE POSITIVE`) | Đã khóa và đánh giá |
 | [Chuyển sang TESS](#tess) | 8 đặc trưng chung giữa hai kính | Tín hiệu giả hoặc báo động giả (`FP/FA`) | Đã đánh giá |
-| [Phần 2 · Đường cong ánh sáng](#dr24) | Kepler TCE DR24, hai chuỗi độ sáng theo pha | Ứng viên hành tinh (`PC`) | Đã kiểm tra bằng dữ liệu giả, chờ kết quả thật |
+| [Phần 2 · Đường cong ánh sáng](#dr24) | Kepler TCE DR24, hai chuỗi độ sáng theo pha | Ứng viên hành tinh (`PC`) | LightGBM đạt F1 0,8804 trên 2.285 TCE test |
 
 **Trên 1.519 tín hiệu Kepler chưa dùng để huấn luyện**, mô hình bảng đạt F1 **0,9825** và AP **0,9977**. Chính sách sàng lọc gắn cờ 909/969 tín hiệu giả, gắn cờ nhầm 7/550 hành tinh đã xác nhận và chuyển 77 ca cho người đánh giá.
 
@@ -262,6 +262,20 @@ FLAML tìm kiếm trong năm họ mô hình gồm XGBoost, LightGBM, Ridge, Ridg
 
 [Đánh giá](src/lightcurve/evaluate_test.py) huấn luyện lại cấu hình đã chọn chỉ trên train đã tăng cường, như tùy chọn `retrain_full=False` trong notebook. Trước khi chấm, chương trình kiểm tra phiên bản, NPZ và split. Kết quả gồm ma trận nhầm lẫn, accuracy, balanced accuracy, precision, recall, F1, AP, ROC-AUC, Brier và MCC.
 
+### Kết quả trên Kepler DR24
+
+Trong 20.367 TCE, có 15.737 tín hiệu thuộc ba lớp dùng được. [Nhật ký gộp](results/lightcurve/manifest.json) ghi nhận đủ 9.865 sao đầu vào. Lỗi kích thước mảng khi xử lý đường cong khiến 194 tín hiệu trên 92 sao bị loại, gồm 186 AFP, 7 NTP và 1 PC. Việc loại mẫu tập trung ở AFP có thể gây thiên lệch chọn mẫu. [Bản chia tập](data/splits/lightcurve_split.json) dùng 15.543 tín hiệu còn lại trên 9.773 sao.
+
+| Tập | TCE | Sao | PC | Tỷ lệ PC |
+|---|---:|---:|---:|---:|
+| Train | 11.871 | 7.428 | 2.655 | 22,37% |
+| Validation | 1.387 | 880 | 291 | 20,98% |
+| Test | 2.285 | 1.465 | 653 | 28,58% |
+
+[LazyPredict](results/lightcurve/lazypredict_models.csv) trả đủ chỉ số cho 24/32 mô hình. Năm mô hình không huấn luyện được, hai mô hình trả điểm không hữu hạn và một mô hình thiếu điểm liên tục. Với 8 lõi CPU và 10.800 giây, [FLAML](results/lightcurve/validation_leaderboard.csv) hoàn tất 527 lượt thử. [LightGBM](results/lightcurve/frozen_policy.json) đạt F1 validation 0,9140 ở ngưỡng 0,486814 (làm tròn).
+
+Trên [tập test](results/lightcurve/test_metrics.json), **F1 lớp PC đạt 0,8804** (khoảng tin cậy 95% từ 0,8585 đến 0,8996), accuracy 0,9313 và balanced accuracy 0,9175. Mô hình nhận ra 578/653 PC, bỏ sót 75 PC và dự đoán nhầm 82 tín hiệu AFP/NTP thành PC. [Dự đoán từng TCE](results/lightcurve/test_predictions.csv)
+
 <a id="doi-chieu"></a>
 
 ### So sánh hai mô hình trên cùng đối tượng
@@ -274,13 +288,15 @@ FLAML tìm kiếm trong năm họ mô hình gồm XGBoost, LightGBM, Ridge, Ridg
 
 Trong `compare_part1.csv`, cột `match_by` nhận `number` hoặc `period`. Mỗi dòng ghi cả hai chu kỳ, sai lệch tương đối và số KOI được ghép với TCE đó. Trong `compare_part1.json`, `matched_by_number` và `matched_by_period` đếm các cặp giữ lại. `rejected_period_mismatch` đếm cặp trùng số thứ tự bị loại do lệch chu kỳ. Tệp này cũng ghi số ca bất đồng và ví dụ. Cả bước test và bước so sánh đều lấy mẫu bootstrap theo sao 1.000 lần, seed 123, để tính khoảng tin cậy 95%.
 
-**Kết quả chính thức** sẽ được điền sau khi hoàn tất lần chạy trên cùng một NPZ. Bảng này không dùng điểm của notebook cũ hay bộ thử giả lập.
+Trong [1.290 cặp ghép](results/lightcurve/compare_part1.csv), 1.057 cặp khớp số thứ tự và 233 cặp ghép theo chu kỳ. Có 58 cặp trùng số thứ tự bị loại vì lệch chu kỳ. Hai mô hình [bất đồng ở 130 cặp](results/lightcurve/compare_part1.json).
 
-| Tập đánh giá | Lớp dương | Số tín hiệu | Số sao | F1 | AP | ROC-AUC |
+**Đơn vị tính là cặp TCE–KOI.** Có 1.290 TCE riêng biệt nhưng chỉ 1.084 KOI riêng biệt. Một KOI ghép với nhiều TCE được tính nhiều lần. Chỉ so sánh trực tiếp hai dòng cuối vì chúng dùng cùng mẫu, nhãn KOI và ngưỡng 0,5.
+
+| Tập đánh giá | Lớp dương | TCE hoặc cặp | Số sao | F1 | AP | ROC-AUC |
 |---|---|---:|---:|---:|---:|---:|
-| TCE DR24 · test | PC | | | | | |
-| KOI chung · mô hình bảng | FALSE POSITIVE | | | | | |
-| KOI chung · mô hình đường cong | FALSE POSITIVE | | | | | |
+| TCE DR24 · test | PC | 2.285 | 1.465 | 0,8804 | 0,9391 | 0,9789 |
+| KOI chung · mô hình bảng | FALSE POSITIVE | 1.290 | 933 | 0,9815 | 0,9976 | 0,9964 |
+| KOI chung · mô hình đường cong | FALSE POSITIVE | 1.290 | 933 | 0,9214 | 0,9816 | 0,9723 |
 
 <a id="kiem-tra"></a>
 

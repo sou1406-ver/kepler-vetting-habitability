@@ -1,0 +1,158 @@
+{
+  "npz_sha256": "6160bc1b1378fc9f1cef6ffbaa86e664156389941d122f899fd27b79ead273a1",
+  "split_sha256": "33e7919dbe24c18238a4130e11b3ceb7497e2e78fc965c625f72fbd62c6dea97",
+  "n": 1290,
+  "stars": 933,
+  "positive": "FALSE POSITIVE",
+  "distinct_tce": 1290,
+  "shared_tce": 0,
+  "matched_by_number": 1057,
+  "matched_by_period": 233,
+  "rejected_period_mismatch": 58,
+  "period_tolerance": 0.01,
+  "rule": "score > 0.5",
+  "disagreements": 130,
+  "examples": [
+    {
+      "kepoi_name": "K01360.03",
+      "kepid": 7102227,
+      "tce_plnt_num": 3,
+      "tce_id": "007102227_03",
+      "koi_tce_plnt_num": "3",
+      "tce_period": 0.763989,
+      "koi_period": "0.764017553",
+      "relative_period_error": 3.73735747504218e-05,
+      "match_by": "number",
+      "koi_disposition": "CONFIRMED",
+      "av_training_set": "PC",
+      "y_true": 0,
+      "screening_score": 0.06484850496053696,
+      "score_lightcurve_fp": 0.9961510330022597,
+      "disagree": true,
+      "matched_koi_count": 1
+    },
+    {
+      "kepoi_name": "K01782.01",
+      "kepid": 8678664,
+      "tce_plnt_num": 1,
+      "tce_id": "008678664_01",
+      "koi_tce_plnt_num": "1",
+      "tce_period": 15.4204,
+      "koi_period": "15.420409367",
+      "relative_period_error": 6.074420896993593e-07,
+      "match_by": "number",
+      "koi_disposition": "FALSE POSITIVE",
+      "av_training_set": "PC",
+      "y_true": 1,
+      "screening_score": 0.9954913258552551,
+      "score_lightcurve_fp": 0.16617214343645892,
+      "disagree": true,
+      "matched_koi_count": 1
+    },
+    {
+      "kepoi_name": "K04501.01",
+      "kepid": 8109107,
+      "tce_plnt_num": 1,
+      "tce_id": "008109107_01",
+      "koi_tce_plnt_num": "1",
+      "tce_period": 6.67419,
+      "koi_period": "6.67410577",
+      "relative_period_error": 1.2620258038803211e-05,
+      "match_by": "number",
+      "koi_disposition": "FALSE POSITIVE",
+      "av_training_set": "AFP",
+      "y_true": 1,
+      "screening_score": 0.9994082450866699,
+      "score_lightcurve_fp": 0.01596691405242312,
+      "disagree": true,
+      "matched_koi_count": 1
+    },
+    {
+      "kepoi_name": "K01800.01",
+      "kepid": 11017901,
+      "tce_plnt_num": 1,
+      "tce_id": "011017901_01",
+      "koi_tce_plnt_num": "1",
+      "tce_period": 7.7943,
+      "koi_period": "7.794302043",
+      "relative_period_error": 2.621146222239329e-07,
+      "match_by": "number",
+      "koi_disposition": "CONFIRMED",
+      "av_training_set": "PC",
+      "y_true": 0,
+      "screening_score": 0.9980840682983398,
+      "score_lightcurve_fp": 0.41652290176250095,
+      "disagree": true,
+      "matched_koi_count": 1
+    },
+    {
+      "kepoi_name": "K01042.01",
+      "kepid": 5816811,
+      "tce_plnt_num": 1,
+      "tce_id": "005816811_01",
+      "koi_tce_plnt_num": "1",
+      "tce_period": 2.22768,
+      "koi_period": "2.227718792",
+      "relative_period_error": 1.741363211951447e-05,
+      "match_by": "number",
+      "koi_disposition": "FALSE POSITIVE",
+      "av_training_set": "AFP",
+      "y_true": 1,
+      "screening_score": 0.9999663829803467,
+      "score_lightcurve_fp": 0.4409642648522042,
+      "disagree": true,
+      "matched_koi_count": 1
+    }
+  ],
+  "note": "Part 2 trained on DR24 PC vs AFP/NTP, not KOI dispositions. TCE numbers can change across releases.",
+  "part1": {
+    "ap": 0.9976413461262865,
+    "auc": 0.9964434508688143,
+    "f1": 0.9814814814814815,
+    "bootstrap": {
+      "unit": "kepid",
+      "seed": 123,
+      "requested": 1000,
+      "valid": 1000,
+      "ci95": {
+        "ap": [
+          0.9959579902104702,
+          0.9989267877544886
+        ],
+        "auc": [
+          0.9939401957815868,
+          0.9983903957846724
+        ],
+        "f1": [
+          0.9733907866276983,
+          0.9881197455487005
+        ]
+      }
+    }
+  },
+  "part2": {
+    "ap": 0.9816489089575038,
+    "auc": 0.9723481403089611,
+    "f1": 0.9214092140921409,
+    "bootstrap": {
+      "unit": "kepid",
+      "seed": 123,
+      "requested": 1000,
+      "valid": 1000,
+      "ci95": {
+        "ap": [
+          0.9750507556558319,
+          0.9867654884169836
+        ],
+        "auc": [
+          0.9639796203928032,
+          0.9795022302023512
+        ],
+        "f1": [
+          0.9049554493801653,
+          0.9345710543436432
+        ]
+      }
+    }
+  }
+}
