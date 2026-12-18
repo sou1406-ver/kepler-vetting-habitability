@@ -1,14 +1,16 @@
 # Phát hiện tín hiệu ngoại hành tinh giả trong dữ liệu Kepler
 
-Khi độ sáng của một ngôi sao giảm theo chu kỳ, làm thế nào để biết tín hiệu đó có đáng theo dõi? Đề tài dùng hai nguồn thông tin để sàng lọc tín hiệu quá cảnh. Một mô hình đọc các thông số NASA đã trích xuất. Mô hình còn lại học từ hình dạng đường cong ánh sáng.
+Khi một ngôi sao mờ đi theo chu kỳ, tín hiệu có thể đến từ hành tinh đi qua trước sao, một hệ sao đôi hoặc nhiễu. Đề tài đánh giá hai cách sàng lọc tín hiệu Kepler. Phần 1 dùng các thông số NASA đã trích xuất. Phần 2 dùng hình dạng đường cong ánh sáng.
 
-| Hướng tiếp cận | Đầu vào | Lớp dương khi đánh giá | Trạng thái |
-|---|---|---|---|
-| [Phần 1 · Dữ liệu bảng](#koi) | 29 đặc trưng Kepler KOI | Tín hiệu giả (`FALSE POSITIVE`) | Đã khóa và đánh giá |
-| [Chuyển sang TESS](#tess) | 8 đặc trưng chung giữa hai kính | Tín hiệu giả hoặc báo động giả (`FP/FA`) | Đã đánh giá |
-| [Phần 2 · Đường cong ánh sáng](#dr24) | Kepler TCE DR24, hai chuỗi độ sáng theo pha | Ứng viên hành tinh (`PC`) | Đã kiểm tra bằng dữ liệu giả, chờ kết quả thật |
+| Bài toán | Mô hình và đầu vào | Lớp dương | Số tín hiệu | F1 | AP |
+|---|---|---|---:|---:|---:|
+| [Phần 1 · Kepler KOI](#koi) | XGBoost, 29 đặc trưng dạng bảng | Tín hiệu giả | 1.519 | 0,9825 | 0,9977 |
+| [Phần 2 · Kepler DR24](#dr24) | LightGBM, 2.242 đặc trưng đường cong | Ứng viên hành tinh | 2.285 | 0,8804 | 0,9391 |
+| [Chuyển từ Kepler sang TESS](#tess) | 8 đặc trưng chung, đã loại sao trùng | FP hoặc FA | 2.738 | 0,7368 | 0,8240 |
 
-**Trên 1.519 tín hiệu Kepler chưa dùng để huấn luyện**, mô hình bảng đạt F1 **0,9825** và AP **0,9977**. Chính sách sàng lọc gắn cờ 909/969 tín hiệu giả, gắn cờ nhầm 7/550 hành tinh đã xác nhận và chuyển 77 ca cho người đánh giá.
+**Vì sao hai điểm F1 của Kepler khác nhau?** Mỗi phần dùng một danh mục, tập test và lớp dương riêng. Khi [đối chiếu trên cùng 1.290 cặp TCE–KOI](#doi-chieu) với tín hiệu giả là lớp dương, mô hình bảng đạt F1 **0,9815** và mô hình đường cong đạt **0,9214**.
+
+Trong phần 1, chính sách sàng lọc gắn cờ 909/969 tín hiệu giả, gắn cờ nhầm 7/550 hành tinh đã xác nhận và chuyển 77 ca cho người đánh giá.
 
 [Kiểm tra kết quả đã lưu](#kiem-tra) · [Rủi ro rò rỉ nhãn](#g4) · [Ghép hai danh mục](#doi-chieu) · [Chạy trên Modal](#modal) · [Chạy cục bộ](#local) · [Phụ lục khí quyển](#phu-luc)
 
@@ -230,57 +232,80 @@ Script đầu fit lại XGBoost trên 6.068 dòng train với cấu hình đã k
 
 <a id="dr24"></a>
 
-## Phần 2: Phân loại TCE bằng đường cong ánh sáng
+## Phần 2 · Phân loại TCE bằng đường cong ánh sáng
 
-Một TCE (Threshold Crossing Event) là tín hiệu vượt ngưỡng phát hiện. Phần này ghép thông tin thời điểm quá cảnh trong [danh mục Q1–Q17 DR24 của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html) với chuỗi độ sáng từ [MAST](https://archive.stsci.edu/missions/kepler/lightcurves/). Tên bảng là `q1_q17_dr24_tce`. Bảng Q1–Q16 thuộc đợt xử lý khác.
+Một TCE (*Threshold Crossing Event*) là tín hiệu vượt ngưỡng phát hiện của Kepler. Mục tiêu là nhận ra tín hiệu có hình dạng phù hợp với một ứng viên hành tinh. Nhãn `PC` chỉ thể hiện trạng thái ứng viên, chưa đủ để xác nhận hành tinh.
 
-| Nhãn `av_training_set` | Diễn giải | Lớp |
-|---|---|---:|
-| PC | Ứng viên hành tinh | 1 |
-| AFP | Tín hiệu giả có nguồn gốc thiên văn | 0 |
-| NTP | Hiện tượng không phải quá cảnh | 0 |
+### Kết quả test
 
-PC vẫn là ứng viên, chưa đồng nghĩa với một hành tinh đã xác nhận. Các dòng ngoài ba nhãn trên không tham gia huấn luyện. [Định nghĩa TCE của NASA](https://exoplanetarchive.ipac.caltech.edu/docs/API_tce_columns.html)
+**LightGBM nhận ra 578 trong 653 ứng viên** trên tập test gồm 2.285 tín hiệu của 1.465 sao. Mô hình bỏ sót 75 ứng viên và chọn nhầm 82 tín hiệu khác. F1 của lớp PC đạt **0,8804**, với khoảng tin cậy 95% từ 0,8585 đến 0,8996.
 
-### Từ chuỗi độ sáng đến dự đoán
+| Chỉ số | Validation | Test |
+|---|---:|---:|
+| F1 lớp PC | 0,9140 | 0,8804 |
+| Precision | 0,8974 | 0,8758 |
+| Recall | 0,9313 | 0,8851 |
+| Accuracy | 0,9632 | 0,9313 |
+| Balanced accuracy | 0,9515 | 0,9175 |
+| AP | 0,9505 | 0,9391 |
+| ROC-AUC | 0,9850 | 0,9789 |
 
-[Tiền xử lý](src/lightcurve/preprocess.py) đọc `TIME` và `PDCSAP_FLUX` từ FITS, loại xu hướng bằng spline, gấp chuỗi theo chu kỳ và lấy trung vị theo ô. Mỗi tín hiệu có 2.001 điểm toàn chu kỳ và 201 điểm quanh quá cảnh. [Hàm make_features](src/lightcurve/features.py) bổ sung 40 thống kê, tạo tổng cộng 2.242 đặc trưng.
+[Chỉ số test và khoảng tin cậy](results/lightcurve/test_metrics.json) · [Cấu hình và điểm validation](results/lightcurve/frozen_policy.json) · [Dự đoán từng tín hiệu](results/lightcurve/test_predictions.csv)
 
-**Một nguồn dữ liệu cho mọi bước.** Notebook gộp cũ có 15.532 mẫu, còn lần chạy AutoML cũ có 15.737 mẫu. Để tránh trộn hai tập, [bước gộp](src/lightcurve/merge.py) kiểm tra chu kỳ từng TCE với CSV, lưu `tce_period` trong NPZ và ghi số sao, số mẫu, lý do loại cùng SHA-256 vào `manifest.json`. Các tệp kết quả mang cùng mã SHA-256 của NPZ.
+### Mô hình nhầm ở đâu?
 
-**Chia theo sao với seed 123.** [make_split.py](src/lightcurve/make_split.py) bỏ qua cách chia cũ trong NPZ. Mọi TCE của một sao thuộc cùng một tập.
+Bảng dưới tách lớp âm thành hai nhóm theo [nhãn gốc DR24](https://exoplanetarchive.ipac.caltech.edu/docs/API_tce_columns.html). Mô hình chỉ dự đoán hai lớp, với `PC = 1` và `AFP/NTP = 0`.
 
-| Vị trí của sao ở phần 1 | Train | Validation | Test |
+| Nhãn gốc trên test | Dự đoán PC | Dự đoán AFP/NTP | Tổng |
 |---|---:|---:|---:|
-| Thuộc test KOI | 0% | 0% | 100% |
-| Thuộc train KOI | 90% | 10% | 0% |
-| Ngoài hai tập trên | 80% | 10% | 10% |
+| PC · Ứng viên hành tinh | 578 | 75 | 653 |
+| AFP · Tín hiệu giả có nguồn gốc thiên văn | 80 | 1.282 | 1.362 |
+| NTP · Hiện tượng không phải quá cảnh | 2 | 268 | 270 |
+| **Tổng** | **660** | **1.625** | **2.285** |
 
-[Chọn mô hình](src/lightcurve/select_model.py) chỉ dùng train và validation. Mỗi mẫu train được bổ sung một bản đảo chiều của cả hai chuỗi. Với các mô hình LazyPredict, chương trình tính lại F1 nhị phân của PC và balanced accuracy từ dự đoán, AP và ROC-AUC từ điểm liên tục. Cột `status` ghi các trường hợp không huấn luyện được hoặc không có điểm hợp lệ.
+Trong 82 tín hiệu bị nhận nhầm là ứng viên, **80 thuộc nhóm AFP**. Ngay cả khi tính theo số mẫu từng nhóm, tỷ lệ bị nhận nhầm ở AFP vẫn cao hơn NTP (5,9% so với 0,7%).
 
-FLAML tìm kiếm trong năm họ mô hình gồm XGBoost, LightGBM, Ridge, RidgeCV và LDA. Tiêu chí chọn là F1 của PC trên validation. Khi nhiều ngưỡng bằng điểm, ưu tiên ngưỡng gần 0,5 nhất rồi ngưỡng lớn hơn. Chương trình khóa mô hình, tham số, ngưỡng, phiên bản và mã băm trong `results/lightcurve/frozen_policy.json`.
+### Dữ liệu và cách chia tập
 
-[Đánh giá](src/lightcurve/evaluate_test.py) huấn luyện lại cấu hình đã chọn chỉ trên train đã tăng cường, như tùy chọn `retrain_full=False` trong notebook. Trước khi chấm, chương trình kiểm tra phiên bản, NPZ và split. Kết quả gồm ma trận nhầm lẫn, accuracy, balanced accuracy, precision, recall, F1, AP, ROC-AUC, Brier và MCC.
+Nhóm ghép thời điểm quá cảnh từ [bảng NASA Q1–Q17 DR24](https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html) (`q1_q17_dr24_tce`) với chuỗi độ sáng từ [MAST](https://archive.stsci.edu/missions/kepler/lightcurves/). Trong 20.367 TCE, có 4.630 dòng `UNK` không dùng để học hoặc đánh giá.
+
+[Nhật ký xử lý](results/lightcurve/manifest.json) ghi nhận đủ 15.737 tín hiệu có nhãn trên 9.865 sao đầu vào. Lỗi kích thước mảng khi xử lý đường cong khiến 194 tín hiệu trên 92 sao bị loại, gồm 186 AFP, 7 NTP và 1 PC. Các mẫu bị loại tập trung ở nhóm AFP nên kết quả có thể chịu ảnh hưởng của thiên lệch chọn mẫu.
+
+| Tập | TCE | Sao | PC | Tỷ lệ PC |
+|---|---:|---:|---:|---:|
+| Train | 11.871 | 7.428 | 2.655 | 22,37% |
+| Validation | 1.387 | 880 | 291 | 20,98% |
+| Test | 2.285 | 1.465 | 653 | 28,58% |
+| **Tổng** | **15.543** | **9.773** | **3.599** | **23,16%** |
+
+[Chương trình chia tập](src/lightcurve/make_split.py) giữ mọi tín hiệu của cùng một sao trong một tập duy nhất, với seed 123. Sao thuộc test phần 1 đi vào test phần 2. Sao thuộc train phần 1 được chia 90/10 cho train và validation. Các sao còn lại được chia 80/10/10 cho train, validation và test.
+
+Hai notebook cũ từng dùng 15.532 và 15.737 mẫu. Lần chạy này dùng duy nhất một NPZ chứa 15.543 mẫu. [Bước gộp](src/lightcurve/merge.py) đối chiếu chu kỳ với CSV và lưu `tce_period`. Các tệp kết quả ghi SHA-256 để đối chiếu với NPZ và [bản chia tập](data/splits/lightcurve_split.json) đã [lưu mã băm](data/splits/lightcurve_split.sha256).
+
+### Từ đường cong đến mô hình đã khóa
+
+1. [Tiền xử lý](src/lightcurve/preprocess.py) đọc `TIME` và `PDCSAP_FLUX` từ FITS, loại xu hướng bằng spline, gấp chuỗi theo chu kỳ và tính trung vị theo từng ô.
+2. [Trích đặc trưng](src/lightcurve/features.py) giữ 2.001 điểm toàn chu kỳ, 201 điểm quanh quá cảnh và thêm 40 thống kê. Mỗi mẫu có 2.242 đặc trưng. Chỉ tập train được bổ sung bản đảo chiều của hai chuỗi, tăng lên 23.742 mẫu.
+3. [LazyPredict](results/lightcurve/lazypredict_models.csv) thử 32 mô hình trên train và validation. Có 24 mô hình trả đủ chỉ số, 5 mô hình lỗi khi huấn luyện, 2 mô hình trả điểm không hữu hạn và 1 mô hình thiếu điểm liên tục. F1 được tính riêng cho PC.
+4. [FLAML](src/lightcurve/select_model.py) thử XGBoost, LightGBM, Ridge, RidgeCV và LDA trên 8 lõi CPU trong ngân sách 10.800 giây. Trong [527 lượt thử](results/lightcurve/validation_leaderboard.csv), LightGBM đạt F1 validation cao nhất với ngưỡng 0,486814 (làm tròn). Nếu nhiều ngưỡng cùng điểm, chương trình ưu tiên ngưỡng gần 0,5 nhất rồi ngưỡng lớn hơn.
+5. [Đánh giá](src/lightcurve/evaluate_test.py) kiểm tra phiên bản và mã băm, huấn luyện lại cấu hình đã khóa chỉ trên train đã tăng cường rồi chấm test một lần. Khoảng tin cậy của cả phần test và đối chiếu dùng 1.000 lần lấy mẫu bootstrap theo sao, seed 123.
 
 <a id="doi-chieu"></a>
 
-### So sánh hai mô hình trên cùng đối tượng
+### Đối chiếu hai phần trên cùng tín hiệu
 
-[compare_part1.py](src/lightcurve/compare_part1.py) chỉ đọc dự đoán đã lưu của hai tập test. Mỗi cặp phải có cùng `kepid` và thỏa **`abs(koi_period / tce_period - 1) <= 0.01`**. Hai chu kỳ đều tính bằng ngày.
+[Chương trình đối chiếu](src/lightcurve/compare_part1.py) đọc dự đoán đã lưu của hai tập test. Cả hai mô hình được đánh giá theo nhãn KOI với **FALSE POSITIVE là lớp dương**. Điểm phần 1 là `screening_score`, điểm phần 2 là `1 − p_planet`. Cả hai dùng quy tắc điểm lớn hơn 0,5 thì dự đoán giả.
 
-1. Ưu tiên cùng số thứ tự `koi_tce_plnt_num` và `tce_plnt_num`. Nếu chu kỳ lệch quá 1%, loại cặp này dù số thứ tự trùng.
-2. Khi không tìm được cặp hợp lệ theo số thứ tự, chỉ ghép theo chu kỳ nếu có đúng một KOI trong tập so sánh trên cùng sao thỏa điều kiện. Nếu có nhiều ứng viên, bỏ qua thay vì chọn tùy ý.
-3. Đánh giá theo `koi_disposition`, với `FALSE POSITIVE = 1`. Dùng `screening_score` cho phần 1 và `1 − p_planet` cho phần 2. Điểm lớn hơn 0,5 được tính là giả. Mô hình phần 2 vẫn học từ nhãn DR24.
+| Mô hình | F1 tín hiệu giả | Khoảng tin cậy 95% của F1 | AP | ROC-AUC |
+|---|---:|---:|---:|---:|
+| Phần 1 · XGBoost dạng bảng | 0,9815 | 0,9734–0,9881 | 0,9976 | 0,9964 |
+| Phần 2 · LightGBM đường cong | 0,9214 | 0,9050–0,9346 | 0,9816 | 0,9723 |
 
-Trong `compare_part1.csv`, cột `match_by` nhận `number` hoặc `period`. Mỗi dòng ghi cả hai chu kỳ, sai lệch tương đối và số KOI được ghép với TCE đó. Trong `compare_part1.json`, `matched_by_number` và `matched_by_period` đếm các cặp giữ lại. `rejected_period_mismatch` đếm cặp trùng số thứ tự bị loại do lệch chu kỳ. Tệp này cũng ghi số ca bất đồng và ví dụ. Cả bước test và bước so sánh đều lấy mẫu bootstrap theo sao 1.000 lần, seed 123, để tính khoảng tin cậy 95%.
+Hai mô hình [bất đồng ở 130/1.290 cặp](results/lightcurve/compare_part1.json). Trong số đó, mô hình bảng khớp nhãn KOI ở 109 cặp và mô hình đường cong khớp ở 21 cặp. Phần 2 học từ nhãn DR24 nên mức chênh lệch phản ánh cả khác biệt về nhãn huấn luyện lẫn dữ liệu đầu vào.
 
-**Kết quả chính thức** sẽ được điền sau khi hoàn tất lần chạy trên cùng một NPZ. Bảng này không dùng điểm của notebook cũ hay bộ thử giả lập.
+**Cách ghép.** Hai tín hiệu phải cùng `kepid` và thỏa `abs(koi_period / tce_period - 1) <= 0.01`. Có 1.057 cặp khớp số thứ tự (`match_by=number`). Chương trình loại 58 cặp trùng số thứ tự nhưng lệch chu kỳ quá 1%. Nếu không có cặp hợp lệ theo số thứ tự, chương trình chỉ nhận một KOI duy nhất khớp chu kỳ trên cùng sao. Có 233 cặp ghép theo cách này (`match_by=period`).
 
-| Tập đánh giá | Lớp dương | Số tín hiệu | Số sao | F1 | AP | ROC-AUC |
-|---|---|---:|---:|---:|---:|---:|
-| TCE DR24 · test | PC | | | | | |
-| KOI chung · mô hình bảng | FALSE POSITIVE | | | | | |
-| KOI chung · mô hình đường cong | FALSE POSITIVE | | | | | |
+**Giới hạn.** [Bảng đối chiếu](results/lightcurve/compare_part1.csv) gồm 1.290 TCE và 1.084 KOI trên 933 sao. Có 190 KOI ghép với nhiều TCE. Mỗi cặp được tính một lần nên các KOI này có trọng số lớn hơn trong kết quả.
 
 <a id="kiem-tra"></a>
 
@@ -324,10 +349,10 @@ modal volume create kepler-lightcurve
 modal volume put kepler-lightcurve TCE_DR24.csv /TCE_DR24.csv
 ```
 
-### Sáu bước chạy chính thức
+### Sáu bước chạy trên môi trường mới
 
 > [!WARNING]
-> Chỉ dùng một môi trường cho lần chạy chính thức. Đợi mỗi lệnh hoàn tất thành công rồi mới chạy lệnh tiếp theo. Chỉ gọi `evaluate_test` một lần. Nếu `test_metrics.json` ghi `started` mà chưa chuyển sang `complete`, giữ nguyên các tệp và kiểm tra nhật ký. Chương trình từ chối chạy lại khi đã có tệp chỉ số hoặc dự đoán.
+> Kết quả chính thức đã có trong [results/lightcurve/](results/lightcurve/). Không chạy lại test trên Volume đã dùng. Đợi mỗi lệnh hoàn tất thành công rồi mới chạy lệnh tiếp theo. Chỉ gọi `evaluate_test` một lần. Nếu `test_metrics.json` ghi `started` mà chưa chuyển sang `complete`, giữ nguyên các tệp và kiểm tra nhật ký. Chương trình từ chối chạy lại khi đã có tệp chỉ số hoặc dự đoán.
 
 ```bash
 modal run src/lightcurve/modal_app.py::preprocess
@@ -359,6 +384,8 @@ Nếu thiếu sao, bước gộp dừng. Cờ `--allow-missing` tạo riêng `as
 </details>
 
 ### Tải kết quả về repo
+
+Các tệp bên dưới đã có trong Git. Chỉ tải khi thư mục đích chưa có kết quả.
 
 Từ thư mục gốc, dùng [Modal Volume CLI](https://modal.com/docs/reference/cli/volume) để tải riêng JSON, CSV và hai tệp split. Đối chiếu SHA-256 trước khi commit. Giữ FITS, NPZ và thư mục `stars/` ngoài Git.
 

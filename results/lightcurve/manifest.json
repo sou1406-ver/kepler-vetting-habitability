@@ -1,0 +1,983 @@
+{
+  "catalog_sha256": "e16b6551275d79047e784ac85e6bb97d755ceb6d79dab56ff11b020e4412cfa6",
+  "is_complete": true,
+  "catalog_stars": 9865,
+  "catalog_tce": 15737,
+  "missing_stars": [],
+  "tce": 15543,
+  "stars": 9773,
+  "excluded_count": 194,
+  "npz_sha256": "6160bc1b1378fc9f1cef6ffbaa86e664156389941d122f899fd27b79ead273a1",
+  "excluded": [
+    {
+      "kepid": 2576692,
+      "tce_id": "002576692_01",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 2576692,
+      "tce_id": "002576692_02",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 2580872,
+      "tce_id": "002580872_01",
+      "reason": "could not broadcast input array from shape (4,134) into shape (4,130)"
+    },
+    {
+      "kepid": 2580872,
+      "tce_id": "002580872_02",
+      "reason": "could not broadcast input array from shape (4,134) into shape (4,130)"
+    },
+    {
+      "kepid": 2580872,
+      "tce_id": "002580872_03",
+      "reason": "could not broadcast input array from shape (4,134) into shape (4,130)"
+    },
+    {
+      "kepid": 2693092,
+      "tce_id": "002693092_01",
+      "reason": "could not broadcast input array from shape (4,83) into shape (4,79)"
+    },
+    {
+      "kepid": 2693092,
+      "tce_id": "002693092_02",
+      "reason": "could not broadcast input array from shape (4,83) into shape (4,79)"
+    },
+    {
+      "kepid": 2998124,
+      "tce_id": "002998124_01",
+      "reason": "could not broadcast input array from shape (4,58) into shape (4,54)"
+    },
+    {
+      "kepid": 2998124,
+      "tce_id": "002998124_02",
+      "reason": "could not broadcast input array from shape (4,58) into shape (4,54)"
+    },
+    {
+      "kepid": 3098194,
+      "tce_id": "003098194_01",
+      "reason": "could not broadcast input array from shape (4,34) into shape (4,30)"
+    },
+    {
+      "kepid": 3098194,
+      "tce_id": "003098194_02",
+      "reason": "could not broadcast input array from shape (4,34) into shape (4,30)"
+    },
+    {
+      "kepid": 3102024,
+      "tce_id": "003102024_01",
+      "reason": "could not broadcast input array from shape (4,84) into shape (4,80)"
+    },
+    {
+      "kepid": 3102024,
+      "tce_id": "003102024_02",
+      "reason": "could not broadcast input array from shape (4,84) into shape (4,80)"
+    },
+    {
+      "kepid": 3230787,
+      "tce_id": "003230787_01",
+      "reason": "could not broadcast input array from shape (4,34) into shape (4,30)"
+    },
+    {
+      "kepid": 3240159,
+      "tce_id": "003240159_01",
+      "reason": "could not broadcast input array from shape (4,64) into shape (4,60)"
+    },
+    {
+      "kepid": 3247294,
+      "tce_id": "003247294_01",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 3247294,
+      "tce_id": "003247294_02",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 3323289,
+      "tce_id": "003323289_01",
+      "reason": "could not broadcast input array from shape (4,69) into shape (4,65)"
+    },
+    {
+      "kepid": 3323289,
+      "tce_id": "003323289_02",
+      "reason": "could not broadcast input array from shape (4,69) into shape (4,65)"
+    },
+    {
+      "kepid": 3442054,
+      "tce_id": "003442054_01",
+      "reason": "could not broadcast input array from shape (4,67) into shape (4,63)"
+    },
+    {
+      "kepid": 3442054,
+      "tce_id": "003442054_02",
+      "reason": "could not broadcast input array from shape (4,67) into shape (4,63)"
+    },
+    {
+      "kepid": 3644542,
+      "tce_id": "003644542_01",
+      "reason": "could not broadcast input array from shape (4,23) into shape (4,19)"
+    },
+    {
+      "kepid": 3644542,
+      "tce_id": "003644542_02",
+      "reason": "could not broadcast input array from shape (4,23) into shape (4,19)"
+    },
+    {
+      "kepid": 3938073,
+      "tce_id": "003938073_01",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 3938073,
+      "tce_id": "003938073_02",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 4144236,
+      "tce_id": "004144236_01",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 4144236,
+      "tce_id": "004144236_02",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 4144236,
+      "tce_id": "004144236_03",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 4255422,
+      "tce_id": "004255422_01",
+      "reason": "could not broadcast input array from shape (4,69) into shape (4,65)"
+    },
+    {
+      "kepid": 4375101,
+      "tce_id": "004375101_01",
+      "reason": "could not broadcast input array from shape (4,131) into shape (4,127)"
+    },
+    {
+      "kepid": 4375101,
+      "tce_id": "004375101_02",
+      "reason": "could not broadcast input array from shape (4,131) into shape (4,127)"
+    },
+    {
+      "kepid": 4736208,
+      "tce_id": "004736208_01",
+      "reason": "could not broadcast input array from shape (4,29) into shape (4,25)"
+    },
+    {
+      "kepid": 4736208,
+      "tce_id": "004736208_02",
+      "reason": "could not broadcast input array from shape (4,29) into shape (4,25)"
+    },
+    {
+      "kepid": 4773155,
+      "tce_id": "004773155_01",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 4773155,
+      "tce_id": "004773155_02",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 4773155,
+      "tce_id": "004773155_03",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 4824268,
+      "tce_id": "004824268_01",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 4824268,
+      "tce_id": "004824268_02",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 4847832,
+      "tce_id": "004847832_01",
+      "reason": "could not broadcast input array from shape (4,23) into shape (4,19)"
+    },
+    {
+      "kepid": 4847832,
+      "tce_id": "004847832_02",
+      "reason": "could not broadcast input array from shape (4,23) into shape (4,19)"
+    },
+    {
+      "kepid": 5036966,
+      "tce_id": "005036966_01",
+      "reason": "could not broadcast input array from shape (4,45) into shape (4,41)"
+    },
+    {
+      "kepid": 5036966,
+      "tce_id": "005036966_02",
+      "reason": "could not broadcast input array from shape (4,45) into shape (4,41)"
+    },
+    {
+      "kepid": 5193386,
+      "tce_id": "005193386_01",
+      "reason": "could not broadcast input array from shape (4,54) into shape (4,50)"
+    },
+    {
+      "kepid": 5193386,
+      "tce_id": "005193386_02",
+      "reason": "could not broadcast input array from shape (4,54) into shape (4,50)"
+    },
+    {
+      "kepid": 5262664,
+      "tce_id": "005262664_01",
+      "reason": "could not broadcast input array from shape (4,100) into shape (4,96)"
+    },
+    {
+      "kepid": 5553624,
+      "tce_id": "005553624_01",
+      "reason": "could not broadcast input array from shape (4,49) into shape (4,45)"
+    },
+    {
+      "kepid": 5553624,
+      "tce_id": "005553624_02",
+      "reason": "could not broadcast input array from shape (4,49) into shape (4,45)"
+    },
+    {
+      "kepid": 5553624,
+      "tce_id": "005553624_03",
+      "reason": "could not broadcast input array from shape (4,49) into shape (4,45)"
+    },
+    {
+      "kepid": 5731312,
+      "tce_id": "005731312_01",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 5731312,
+      "tce_id": "005731312_02",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 6147573,
+      "tce_id": "006147573_01",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 6147573,
+      "tce_id": "006147573_02",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 6197038,
+      "tce_id": "006197038_01",
+      "reason": "could not broadcast input array from shape (4,68) into shape (4,64)"
+    },
+    {
+      "kepid": 6307537,
+      "tce_id": "006307537_01",
+      "reason": "could not broadcast input array from shape (4,63) into shape (4,59)"
+    },
+    {
+      "kepid": 6307537,
+      "tce_id": "006307537_02",
+      "reason": "could not broadcast input array from shape (4,63) into shape (4,59)"
+    },
+    {
+      "kepid": 6525209,
+      "tce_id": "006525209_01",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 6525209,
+      "tce_id": "006525209_02",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 6525209,
+      "tce_id": "006525209_03",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 6548447,
+      "tce_id": "006548447_01",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 6548447,
+      "tce_id": "006548447_02",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 6594972,
+      "tce_id": "006594972_01",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 6594972,
+      "tce_id": "006594972_02",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 6756202,
+      "tce_id": "006756202_01",
+      "reason": "could not broadcast input array from shape (4,58) into shape (4,54)"
+    },
+    {
+      "kepid": 6859813,
+      "tce_id": "006859813_01",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 6859813,
+      "tce_id": "006859813_02",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 6864859,
+      "tce_id": "006864859_01",
+      "reason": "could not broadcast input array from shape (4,44) into shape (4,40)"
+    },
+    {
+      "kepid": 6864859,
+      "tce_id": "006864859_02",
+      "reason": "could not broadcast input array from shape (4,44) into shape (4,40)"
+    },
+    {
+      "kepid": 6877673,
+      "tce_id": "006877673_01",
+      "reason": "could not broadcast input array from shape (4,56) into shape (4,52)"
+    },
+    {
+      "kepid": 6877673,
+      "tce_id": "006877673_02",
+      "reason": "could not broadcast input array from shape (4,56) into shape (4,52)"
+    },
+    {
+      "kepid": 7049486,
+      "tce_id": "007049486_01",
+      "reason": "could not broadcast input array from shape (4,41) into shape (4,37)"
+    },
+    {
+      "kepid": 7049486,
+      "tce_id": "007049486_02",
+      "reason": "could not broadcast input array from shape (4,41) into shape (4,37)"
+    },
+    {
+      "kepid": 7105574,
+      "tce_id": "007105574_01",
+      "reason": "could not broadcast input array from shape (4,29) into shape (4,25)"
+    },
+    {
+      "kepid": 7105574,
+      "tce_id": "007105574_02",
+      "reason": "could not broadcast input array from shape (4,29) into shape (4,25)"
+    },
+    {
+      "kepid": 7117003,
+      "tce_id": "007117003_01",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 7117003,
+      "tce_id": "007117003_02",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 7117003,
+      "tce_id": "007117003_03",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 7199774,
+      "tce_id": "007199774_01",
+      "reason": "could not broadcast input array from shape (4,65) into shape (4,61)"
+    },
+    {
+      "kepid": 7362852,
+      "tce_id": "007362852_01",
+      "reason": "could not broadcast input array from shape (4,68) into shape (4,64)"
+    },
+    {
+      "kepid": 7541502,
+      "tce_id": "007541502_01",
+      "reason": "could not broadcast input array from shape (4,83) into shape (4,79)"
+    },
+    {
+      "kepid": 7541502,
+      "tce_id": "007541502_02",
+      "reason": "could not broadcast input array from shape (4,83) into shape (4,79)"
+    },
+    {
+      "kepid": 7668648,
+      "tce_id": "007668648_01",
+      "reason": "could not broadcast input array from shape (4,67) into shape (4,63)"
+    },
+    {
+      "kepid": 7668648,
+      "tce_id": "007668648_02",
+      "reason": "could not broadcast input array from shape (4,67) into shape (4,63)"
+    },
+    {
+      "kepid": 7677005,
+      "tce_id": "007677005_01",
+      "reason": "could not broadcast input array from shape (4,90) into shape (4,86)"
+    },
+    {
+      "kepid": 7677005,
+      "tce_id": "007677005_02",
+      "reason": "could not broadcast input array from shape (4,90) into shape (4,86)"
+    },
+    {
+      "kepid": 7677005,
+      "tce_id": "007677005_03",
+      "reason": "could not broadcast input array from shape (4,90) into shape (4,86)"
+    },
+    {
+      "kepid": 7821010,
+      "tce_id": "007821010_01",
+      "reason": "could not broadcast input array from shape (4,25) into shape (4,21)"
+    },
+    {
+      "kepid": 7821010,
+      "tce_id": "007821010_02",
+      "reason": "could not broadcast input array from shape (4,25) into shape (4,21)"
+    },
+    {
+      "kepid": 7846730,
+      "tce_id": "007846730_01",
+      "reason": "could not broadcast input array from shape (4,163) into shape (4,159)"
+    },
+    {
+      "kepid": 7846730,
+      "tce_id": "007846730_02",
+      "reason": "could not broadcast input array from shape (4,163) into shape (4,159)"
+    },
+    {
+      "kepid": 7987086,
+      "tce_id": "007987086_01",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 8044608,
+      "tce_id": "008044608_01",
+      "reason": "could not broadcast input array from shape (4,82) into shape (4,78)"
+    },
+    {
+      "kepid": 8044608,
+      "tce_id": "008044608_02",
+      "reason": "could not broadcast input array from shape (4,82) into shape (4,78)"
+    },
+    {
+      "kepid": 8129189,
+      "tce_id": "008129189_01",
+      "reason": "could not broadcast input array from shape (4,31) into shape (4,27)"
+    },
+    {
+      "kepid": 8129189,
+      "tce_id": "008129189_02",
+      "reason": "could not broadcast input array from shape (4,31) into shape (4,27)"
+    },
+    {
+      "kepid": 8257407,
+      "tce_id": "008257407_01",
+      "reason": "could not broadcast input array from shape (4,49) into shape (4,45)"
+    },
+    {
+      "kepid": 8314801,
+      "tce_id": "008314801_01",
+      "reason": "could not broadcast input array from shape (4,53) into shape (4,49)"
+    },
+    {
+      "kepid": 8314801,
+      "tce_id": "008314801_02",
+      "reason": "could not broadcast input array from shape (4,53) into shape (4,49)"
+    },
+    {
+      "kepid": 8378922,
+      "tce_id": "008378922_01",
+      "reason": "could not broadcast input array from shape (4,32) into shape (4,28)"
+    },
+    {
+      "kepid": 8378922,
+      "tce_id": "008378922_02",
+      "reason": "could not broadcast input array from shape (4,32) into shape (4,28)"
+    },
+    {
+      "kepid": 8553907,
+      "tce_id": "008553907_01",
+      "reason": "could not broadcast input array from shape (4,59) into shape (4,55)"
+    },
+    {
+      "kepid": 8553907,
+      "tce_id": "008553907_02",
+      "reason": "could not broadcast input array from shape (4,59) into shape (4,55)"
+    },
+    {
+      "kepid": 8572936,
+      "tce_id": "008572936_01",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 8572936,
+      "tce_id": "008572936_02",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 8572936,
+      "tce_id": "008572936_03",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 8610483,
+      "tce_id": "008610483_01",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 8610483,
+      "tce_id": "008610483_02",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 8610483,
+      "tce_id": "008610483_03",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 8711548,
+      "tce_id": "008711548_01",
+      "reason": "could not broadcast input array from shape (4,54) into shape (4,50)"
+    },
+    {
+      "kepid": 8711548,
+      "tce_id": "008711548_02",
+      "reason": "could not broadcast input array from shape (4,54) into shape (4,50)"
+    },
+    {
+      "kepid": 8973000,
+      "tce_id": "008973000_01",
+      "reason": "could not broadcast input array from shape (4,68) into shape (4,64)"
+    },
+    {
+      "kepid": 8973000,
+      "tce_id": "008973000_02",
+      "reason": "could not broadcast input array from shape (4,68) into shape (4,64)"
+    },
+    {
+      "kepid": 9028474,
+      "tce_id": "009028474_01",
+      "reason": "could not broadcast input array from shape (4,90) into shape (4,86)"
+    },
+    {
+      "kepid": 9028474,
+      "tce_id": "009028474_02",
+      "reason": "could not broadcast input array from shape (4,90) into shape (4,86)"
+    },
+    {
+      "kepid": 9119405,
+      "tce_id": "009119405_01",
+      "reason": "could not broadcast input array from shape (4,31) into shape (4,27)"
+    },
+    {
+      "kepid": 9119405,
+      "tce_id": "009119405_02",
+      "reason": "could not broadcast input array from shape (4,31) into shape (4,27)"
+    },
+    {
+      "kepid": 9172506,
+      "tce_id": "009172506_01",
+      "reason": "could not broadcast input array from shape (4,89) into shape (4,85)"
+    },
+    {
+      "kepid": 9172506,
+      "tce_id": "009172506_02",
+      "reason": "could not broadcast input array from shape (4,89) into shape (4,85)"
+    },
+    {
+      "kepid": 9172506,
+      "tce_id": "009172506_03",
+      "reason": "could not broadcast input array from shape (4,89) into shape (4,85)"
+    },
+    {
+      "kepid": 9284741,
+      "tce_id": "009284741_01",
+      "reason": "could not broadcast input array from shape (4,47) into shape (4,43)"
+    },
+    {
+      "kepid": 9284741,
+      "tce_id": "009284741_02",
+      "reason": "could not broadcast input array from shape (4,47) into shape (4,43)"
+    },
+    {
+      "kepid": 9284741,
+      "tce_id": "009284741_03",
+      "reason": "could not broadcast input array from shape (4,47) into shape (4,43)"
+    },
+    {
+      "kepid": 9284741,
+      "tce_id": "009284741_04",
+      "reason": "could not broadcast input array from shape (4,47) into shape (4,43)"
+    },
+    {
+      "kepid": 9291748,
+      "tce_id": "009291748_01",
+      "reason": "could not broadcast input array from shape (4,75) into shape (4,71)"
+    },
+    {
+      "kepid": 9291748,
+      "tce_id": "009291748_02",
+      "reason": "could not broadcast input array from shape (4,75) into shape (4,71)"
+    },
+    {
+      "kepid": 9353182,
+      "tce_id": "009353182_01",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 9353182,
+      "tce_id": "009353182_02",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 9412462,
+      "tce_id": "009412462_01",
+      "reason": "could not broadcast input array from shape (4,135) into shape (4,131)"
+    },
+    {
+      "kepid": 9412462,
+      "tce_id": "009412462_02",
+      "reason": "could not broadcast input array from shape (4,135) into shape (4,131)"
+    },
+    {
+      "kepid": 9528430,
+      "tce_id": "009528430_01",
+      "reason": "could not broadcast input array from shape (4,69) into shape (4,65)"
+    },
+    {
+      "kepid": 9528430,
+      "tce_id": "009528430_02",
+      "reason": "could not broadcast input array from shape (4,69) into shape (4,65)"
+    },
+    {
+      "kepid": 9658118,
+      "tce_id": "009658118_01",
+      "reason": "could not broadcast input array from shape (4,55) into shape (4,51)"
+    },
+    {
+      "kepid": 9658118,
+      "tce_id": "009658118_02",
+      "reason": "could not broadcast input array from shape (4,55) into shape (4,51)"
+    },
+    {
+      "kepid": 9673173,
+      "tce_id": "009673173_01",
+      "reason": "could not broadcast input array from shape (4,40) into shape (4,36)"
+    },
+    {
+      "kepid": 9673173,
+      "tce_id": "009673173_02",
+      "reason": "could not broadcast input array from shape (4,40) into shape (4,36)"
+    },
+    {
+      "kepid": 9673173,
+      "tce_id": "009673173_03",
+      "reason": "could not broadcast input array from shape (4,40) into shape (4,36)"
+    },
+    {
+      "kepid": 9673173,
+      "tce_id": "009673173_04",
+      "reason": "could not broadcast input array from shape (4,40) into shape (4,36)"
+    },
+    {
+      "kepid": 9777062,
+      "tce_id": "009777062_01",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 9777062,
+      "tce_id": "009777062_02",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 9777062,
+      "tce_id": "009777062_03",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 9777062,
+      "tce_id": "009777062_04",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 9777062,
+      "tce_id": "009777062_05",
+      "reason": "could not broadcast input array from shape (4,61) into shape (4,57)"
+    },
+    {
+      "kepid": 9818732,
+      "tce_id": "009818732_01",
+      "reason": "could not broadcast input array from shape (4,74) into shape (4,70)"
+    },
+    {
+      "kepid": 9818732,
+      "tce_id": "009818732_02",
+      "reason": "could not broadcast input array from shape (4,74) into shape (4,70)"
+    },
+    {
+      "kepid": 9941387,
+      "tce_id": "009941387_01",
+      "reason": "could not broadcast input array from shape (4,47) into shape (4,43)"
+    },
+    {
+      "kepid": 9941387,
+      "tce_id": "009941387_02",
+      "reason": "could not broadcast input array from shape (4,47) into shape (4,43)"
+    },
+    {
+      "kepid": 9941387,
+      "tce_id": "009941387_03",
+      "reason": "could not broadcast input array from shape (4,47) into shape (4,43)"
+    },
+    {
+      "kepid": 9957668,
+      "tce_id": "009957668_01",
+      "reason": "could not broadcast input array from shape (4,40) into shape (4,36)"
+    },
+    {
+      "kepid": 10006096,
+      "tce_id": "010006096_01",
+      "reason": "could not broadcast input array from shape (4,60) into shape (4,56)"
+    },
+    {
+      "kepid": 10006096,
+      "tce_id": "010006096_02",
+      "reason": "could not broadcast input array from shape (4,60) into shape (4,56)"
+    },
+    {
+      "kepid": 10015516,
+      "tce_id": "010015516_01",
+      "reason": "could not broadcast input array from shape (4,70) into shape (4,66)"
+    },
+    {
+      "kepid": 10015516,
+      "tce_id": "010015516_02",
+      "reason": "could not broadcast input array from shape (4,70) into shape (4,66)"
+    },
+    {
+      "kepid": 10198109,
+      "tce_id": "010198109_01",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 10198109,
+      "tce_id": "010198109_02",
+      "reason": "could not broadcast input array from shape (4,66) into shape (4,62)"
+    },
+    {
+      "kepid": 10215422,
+      "tce_id": "010215422_01",
+      "reason": "could not broadcast input array from shape (4,100) into shape (4,96)"
+    },
+    {
+      "kepid": 10215422,
+      "tce_id": "010215422_02",
+      "reason": "could not broadcast input array from shape (4,100) into shape (4,96)"
+    },
+    {
+      "kepid": 10228942,
+      "tce_id": "010228942_01",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 10228942,
+      "tce_id": "010228942_02",
+      "reason": "could not broadcast input array from shape (4,43) into shape (4,39)"
+    },
+    {
+      "kepid": 10345862,
+      "tce_id": "010345862_01",
+      "reason": "could not broadcast input array from shape (4,130) into shape (4,126)"
+    },
+    {
+      "kepid": 10345862,
+      "tce_id": "010345862_02",
+      "reason": "could not broadcast input array from shape (4,130) into shape (4,126)"
+    },
+    {
+      "kepid": 10352603,
+      "tce_id": "010352603_01",
+      "reason": "could not broadcast input array from shape (4,34) into shape (4,30)"
+    },
+    {
+      "kepid": 10352603,
+      "tce_id": "010352603_02",
+      "reason": "could not broadcast input array from shape (4,34) into shape (4,30)"
+    },
+    {
+      "kepid": 10385682,
+      "tce_id": "010385682_01",
+      "reason": "could not broadcast input array from shape (4,14) into shape (4,10)"
+    },
+    {
+      "kepid": 10420279,
+      "tce_id": "010420279_01",
+      "reason": "could not broadcast input array from shape (4,128) into shape (4,124)"
+    },
+    {
+      "kepid": 10420279,
+      "tce_id": "010420279_02",
+      "reason": "could not broadcast input array from shape (4,128) into shape (4,124)"
+    },
+    {
+      "kepid": 10420279,
+      "tce_id": "010420279_03",
+      "reason": "could not broadcast input array from shape (4,128) into shape (4,124)"
+    },
+    {
+      "kepid": 10420279,
+      "tce_id": "010420279_04",
+      "reason": "could not broadcast input array from shape (4,128) into shape (4,124)"
+    },
+    {
+      "kepid": 10420279,
+      "tce_id": "010420279_05",
+      "reason": "could not broadcast input array from shape (4,128) into shape (4,124)"
+    },
+    {
+      "kepid": 10616656,
+      "tce_id": "010616656_01",
+      "reason": "could not broadcast input array from shape (4,70) into shape (4,66)"
+    },
+    {
+      "kepid": 10753734,
+      "tce_id": "010753734_01",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 10753734,
+      "tce_id": "010753734_02",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 10753734,
+      "tce_id": "010753734_03",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 10753734,
+      "tce_id": "010753734_04",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 10753734,
+      "tce_id": "010753734_05",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 10909274,
+      "tce_id": "010909274_01",
+      "reason": "could not broadcast input array from shape (4,83) into shape (4,79)"
+    },
+    {
+      "kepid": 10909274,
+      "tce_id": "010909274_02",
+      "reason": "could not broadcast input array from shape (4,83) into shape (4,79)"
+    },
+    {
+      "kepid": 10920813,
+      "tce_id": "010920813_01",
+      "reason": "could not broadcast input array from shape (4,100) into shape (4,96)"
+    },
+    {
+      "kepid": 10920813,
+      "tce_id": "010920813_02",
+      "reason": "could not broadcast input array from shape (4,100) into shape (4,96)"
+    },
+    {
+      "kepid": 11235323,
+      "tce_id": "011235323_01",
+      "reason": "could not broadcast input array from shape (4,30) into shape (4,26)"
+    },
+    {
+      "kepid": 11235323,
+      "tce_id": "011235323_02",
+      "reason": "could not broadcast input array from shape (4,30) into shape (4,26)"
+    },
+    {
+      "kepid": 11409698,
+      "tce_id": "011409698_01",
+      "reason": "could not broadcast input array from shape (4,18) into shape (4,14)"
+    },
+    {
+      "kepid": 11409698,
+      "tce_id": "011409698_02",
+      "reason": "could not broadcast input array from shape (4,18) into shape (4,14)"
+    },
+    {
+      "kepid": 11499757,
+      "tce_id": "011499757_01",
+      "reason": "could not broadcast input array from shape (4,32) into shape (4,28)"
+    },
+    {
+      "kepid": 11499757,
+      "tce_id": "011499757_02",
+      "reason": "could not broadcast input array from shape (4,32) into shape (4,28)"
+    },
+    {
+      "kepid": 11704044,
+      "tce_id": "011704044_01",
+      "reason": "could not broadcast input array from shape (4,58) into shape (4,54)"
+    },
+    {
+      "kepid": 11704044,
+      "tce_id": "011704044_02",
+      "reason": "could not broadcast input array from shape (4,58) into shape (4,54)"
+    },
+    {
+      "kepid": 11704044,
+      "tce_id": "011704044_03",
+      "reason": "could not broadcast input array from shape (4,58) into shape (4,54)"
+    },
+    {
+      "kepid": 11769146,
+      "tce_id": "011769146_01",
+      "reason": "could not broadcast input array from shape (4,100) into shape (4,96)"
+    },
+    {
+      "kepid": 11769146,
+      "tce_id": "011769146_02",
+      "reason": "could not broadcast input array from shape (4,100) into shape (4,96)"
+    },
+    {
+      "kepid": 11924426,
+      "tce_id": "011924426_01",
+      "reason": "could not broadcast input array from shape (4,60) into shape (4,56)"
+    },
+    {
+      "kepid": 11959569,
+      "tce_id": "011959569_01",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 11959569,
+      "tce_id": "011959569_02",
+      "reason": "could not broadcast input array from shape (4,73) into shape (4,69)"
+    },
+    {
+      "kepid": 12021387,
+      "tce_id": "012021387_01",
+      "reason": "could not broadcast input array from shape (4,69) into shape (4,65)"
+    },
+    {
+      "kepid": 12217907,
+      "tce_id": "012217907_01",
+      "reason": "could not broadcast input array from shape (4,57) into shape (4,53)"
+    },
+    {
+      "kepid": 12217907,
+      "tce_id": "012217907_02",
+      "reason": "could not broadcast input array from shape (4,57) into shape (4,53)"
+    }
+  ]
+}
