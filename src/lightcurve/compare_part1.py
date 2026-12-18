@@ -59,9 +59,34 @@ def match_candidates(item, period, candidates):
                 direct.append((obj, float(error)))
         elif same:
             rejected += 1
-    if direct:
-        return direct, "number", rejected
-    return compatible if len(compatible) == 1 else [], "period", rejected
+    return direct, compatible, rejected
+
+
+def match_star(items, periods, candidates):
+    """Resolve all ordinal matches before considering unambiguous fallbacks."""
+    matched, fallback = [], []
+    counts = Counter()
+    rejected = 0
+    for item in items:
+        direct, compatible, dropped = match_candidates(item, periods[item["tce_id"]], candidates)
+        rejected += dropped
+        # Count every compatible TCE, even one already assigned by number.
+        counts.update(obj["kepoi_name"] for obj, _ in compatible)
+        if direct:
+            matched.extend((item, obj, error, "number") for obj, error in direct)
+        elif len(compatible) == 1:
+            obj, error = compatible[0]
+            fallback.append((item, obj, error, "period"))
+
+    numbered = {obj["kepoi_name"] for _, obj, _, _ in matched}
+    skipped = 0
+    for pair in fallback:
+        name = pair[1]["kepoi_name"]
+        if name in numbered:
+            skipped += 1
+        elif counts[name] == 1:
+            matched.append(pair)
+    return matched, rejected, skipped
 
 
 def main(argv=None):
@@ -100,27 +125,30 @@ def main(argv=None):
     test_stars = set(split["stars"]["test"])
     rows = []
     matches = Counter()
-    rejected = 0
+    rejected = skipped = 0
+    predictions_by_star = defaultdict(list)
     for row in read_rows(predictions):
         key = int(row["kepid"]), int(row["tce_plnt_num"])
         if key in seen or key[0] not in test_stars or any(row[k] != v for k, v in hashes.items()):
             raise ValueError(f"Duplicate or invalid prediction {key}")
         seen.add(key)
-        period = periods[row["tce_id"]]
-        pairs, method, dropped = match_candidates(row, period, by_star[key[0]])
+        predictions_by_star[key[0]].append(row)
+    for kepid, items in predictions_by_star.items():
+        pairs, dropped, duplicates = match_star(items, periods, by_star[kepid])
         rejected += dropped
-        for obj, error in pairs:
+        skipped += duplicates
+        for row, obj, error, method in pairs:
             matches[row["tce_id"]] += 1
             s1 = scores[obj["kepoi_name"]]
             s2 = 1 - float(row["p_planet"])
             rows.append(
                 dict(
                     kepoi_name=obj["kepoi_name"],
-                    kepid=key[0],
-                    tce_plnt_num=key[1],
+                    kepid=kepid,
+                    tce_plnt_num=int(row["tce_plnt_num"]),
                     tce_id=row["tce_id"],
                     koi_tce_plnt_num=obj["koi_tce_plnt_num"],
-                    tce_period=float(period),
+                    tce_period=float(periods[row["tce_id"]]),
                     koi_period=obj["koi_period"],
                     relative_period_error=error,
                     match_by=method,
@@ -134,6 +162,9 @@ def main(argv=None):
             )
     if not rows:
         raise ValueError("No KOI matches within 1%")
+    distinct_koi = len({row["kepoi_name"] for row in rows})
+    if distinct_koi != len(rows):
+        raise ValueError("Multiple TCEs matched the same KOI")
     for row in rows:
         row["matched_koi_count"] = matches[row["tce_id"]]
     y = np.array([r["y_true"] for r in rows])
@@ -146,6 +177,9 @@ def main(argv=None):
         n=len(rows),
         stars=int(np.unique(stars).size),
         positive="FALSE POSITIVE",
+        distinct_koi=distinct_koi,
+        false_positive_fraction=float(y.mean()),
+        skipped_already_matched_by_number=skipped,
         distinct_tce=len(matches),
         shared_tce=sum(n > 1 for n in matches.values()),
         matched_by_number=sum(r["match_by"] == "number" for r in rows),

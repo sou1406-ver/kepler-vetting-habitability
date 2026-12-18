@@ -8,7 +8,7 @@ Khi một ngôi sao mờ đi theo chu kỳ, tín hiệu có thể đến từ h�
 | [Phần 2 · Kepler DR24](#dr24) | LightGBM, 2.242 đặc trưng đường cong | Ứng viên hành tinh | 2.285 | 0,8804 | 0,9391 |
 | [Chuyển từ Kepler sang TESS](#tess) | 8 đặc trưng chung, đã loại sao trùng | FP hoặc FA | 2.738 | 0,7368 | 0,8240 |
 
-**Vì sao hai điểm F1 của Kepler khác nhau?** Mỗi phần dùng một danh mục, tập test và lớp dương riêng. Khi [đối chiếu trên cùng 1.290 cặp TCE–KOI](#doi-chieu) với tín hiệu giả là lớp dương, mô hình bảng đạt F1 **0,9815** và mô hình đường cong đạt **0,9214**.
+**Vì sao hai điểm F1 của Kepler khác nhau?** Mỗi phần dùng một danh mục, tập test và lớp dương riêng. Khi [đối chiếu trên cùng 1.084 KOI riêng biệt](#doi-chieu) với tín hiệu giả là lớp dương, mô hình bảng đạt F1 **0,9783** và mô hình đường cong đạt **0,8993**.
 
 Trong phần 1, chính sách sàng lọc gắn cờ 909/969 tín hiệu giả, gắn cờ nhầm 7/550 hành tinh đã xác nhận và chuyển 77 ca cho người đánh giá.
 
@@ -298,14 +298,14 @@ Hai notebook cũ từng dùng 15.532 và 15.737 mẫu. Lần chạy này dùng d
 
 | Mô hình | F1 tín hiệu giả | Khoảng tin cậy 95% của F1 | AP | ROC-AUC |
 |---|---:|---:|---:|---:|
-| Phần 1 · XGBoost dạng bảng | 0,9815 | 0,9734–0,9881 | 0,9976 | 0,9964 |
-| Phần 2 · LightGBM đường cong | 0,9214 | 0,9050–0,9346 | 0,9816 | 0,9723 |
+| Phần 1 · XGBoost dạng bảng | 0,9783 | 0,9691–0,9858 | 0,9970 | 0,9966 |
+| Phần 2 · LightGBM đường cong | 0,8993 | 0,8798–0,9160 | 0,9689 | 0,9652 |
 
-Hai mô hình [bất đồng ở 130/1.290 cặp](results/lightcurve/compare_part1.json). Trong số đó, mô hình bảng khớp nhãn KOI ở 109 cặp và mô hình đường cong khớp ở 21 cặp. Phần 2 học từ nhãn DR24 nên mức chênh lệch phản ánh cả khác biệt về nhãn huấn luyện lẫn dữ liệu đầu vào.
+[Bảng đối chiếu](results/lightcurve/compare_part1.csv) có **1.084 KOI riêng biệt trên 933 sao**, gồm 551 tín hiệu giả (50,83%) và 533 hành tinh đã xác nhận. Hai mô hình [bất đồng ở 118 KOI](results/lightcurve/compare_part1.json). Trong số đó, mô hình bảng khớp nhãn KOI ở 101 trường hợp và mô hình đường cong khớp ở 17 trường hợp. Phần 2 học từ nhãn DR24 nên chênh lệch có thể phản ánh cả nhãn huấn luyện lẫn dữ liệu đầu vào.
 
-**Cách ghép.** Hai tín hiệu phải cùng `kepid` và thỏa `abs(koi_period / tce_period - 1) <= 0.01`. Có 1.057 cặp khớp số thứ tự (`match_by=number`). Chương trình loại 58 cặp trùng số thứ tự nhưng lệch chu kỳ quá 1%. Nếu không có cặp hợp lệ theo số thứ tự, chương trình chỉ nhận một KOI duy nhất khớp chu kỳ trên cùng sao. Có 233 cặp ghép theo cách này (`match_by=period`).
+**Mỗi KOI chỉ được tính một lần.** Hai tín hiệu phải cùng `kepid` và thỏa `abs(koi_period / tce_period - 1) <= 0.01`. Chương trình ưu tiên 1.057 cặp khớp số thứ tự (`match_by=number`) và loại 58 cặp trùng số thứ tự nhưng lệch chu kỳ quá 1%. Với KOI chưa ghép, chỉ giữ cặp theo chu kỳ nếu trên cùng sao có đúng một TCE phù hợp và TCE đó cũng chỉ khớp một KOI. Có 27 cặp như vậy (`match_by=period`).
 
-**Giới hạn.** [Bảng đối chiếu](results/lightcurve/compare_part1.csv) gồm 1.290 TCE và 1.084 KOI trên 933 sao. Có 190 KOI ghép với nhiều TCE. Mỗi cặp được tính một lần nên các KOI này có trọng số lớn hơn trong kết quả.
+**Ảnh hưởng của việc ghép trùng.** Trong 1.290 cặp ban đầu, 190 KOI đã khớp số thứ tự còn được ghép thêm theo chu kỳ. Cả 206 dòng dư đều thuộc lớp tín hiệu giả. Loại các dòng này giúp mỗi KOI có cùng trọng số. Điểm test riêng của hai phần giữ nguyên.
 
 <a id="kiem-tra"></a>
 
@@ -325,7 +325,7 @@ python -m pip install -r requirements.txt
 python src/acceptance_catalog.py --check
 ```
 
-Trong môi trường phần 2, [smoke test](src/lightcurve/smoke_test.py) dùng 200 TCE giả lập trên 100 sao, tạo phản hồi FITS giả và ghi vào thư mục tạm. Kiểm tra bao gồm tải tiếp khi bị ngắt, thiếu sao, sai NPZ, chống ghi đè và hai trường hợp lệch số thứ tự hoặc lệch chu kỳ. Không cần tài khoản Modal cho bước này.
+Trong môi trường phần 2, [smoke test](src/lightcurve/smoke_test.py) dùng 200 TCE giả lập trên 100 sao, tạo phản hồi FITS giả và ghi vào thư mục tạm. Kiểm tra bao gồm tải tiếp khi bị ngắt, thiếu sao, sai NPZ, chống ghi đè các trường hợp lệch số thứ tự, lệch chu kỳ và hai TCE cùng chu kỳ trên một sao. Không cần tài khoản Modal cho bước này.
 
 ```bash
 python -m pip install -r requirements-lightcurve.txt

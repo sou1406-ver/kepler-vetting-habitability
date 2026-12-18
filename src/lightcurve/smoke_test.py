@@ -139,7 +139,25 @@ def run(root, step, *args, fail=None):
     print(step, fail or result.stdout[-400:], flush=True)
 
 
+def check_unique_koi():
+    """A second TCE at the same period must not give one KOI extra weight."""
+    from compare_part1 import match_star
+
+    koi = dict(kepoi_name="K00009.01", koi_period="5", koi_tce_plnt_num="1")
+    first = dict(tce_id="A", tce_plnt_num=1)
+    second = dict(tce_id="B", tce_plnt_num=2)
+    periods = {"A": 5.0, "B": 5.0}
+    for order in ([second, first], [first, second]):
+        pairs, rejected, skipped = match_star(order, periods, [koi])
+        assert pairs == [(first, koi, 0.0, "number")]
+        assert rejected == 0 and skipped == 1
+    koi["koi_tce_plnt_num"] = "3"
+    assert not match_star([first, second], periods, [koi])[0]
+    assert match_star([second], periods, [koi])[0] == [(second, koi, 0.0, "period")]
+
+
 def main():
+    check_unique_koi()
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         fixture(root)
@@ -173,7 +191,8 @@ def main():
         run(root, "compare_part1", *data)
         run(root, "compare_part1", *data, fail="FileExistsError")
         comparison = read(out / "compare_part1.json")
-        assert comparison["n"] == 29
+        assert comparison["n"] == comparison["distinct_koi"] == 29
+        assert comparison["false_positive_fraction"] == 14 / 29
         assert comparison["matched_by_number"] == 28
         assert comparison["matched_by_period"] == comparison["rejected_period_mismatch"] == 1
         with (out / "compare_part1.csv").open(encoding="utf8") as f:
