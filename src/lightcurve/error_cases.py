@@ -36,7 +36,7 @@ def main(argv=None):
     matches = pd.read_csv(args.results_dir / "compare_part1.csv", dtype=str).set_index("tce_id")
     if any(not matches[k].eq(v).all() for k, v in hashes.items()):
         raise ValueError("Comparison belongs to a different run")
-    names = [name for cols in feature_groups().values() for name in cols]
+    names = [name for cols in feature_groups(policy.get("transit_features", False)).values() for name in cols]
     with np.load(report / "shap_by_phase.npz", allow_pickle=False) as archive:
         if any(archive[k].item() != v for k, v in hashes.items()):
             raise ValueError("SHAP data belongs to a different run")

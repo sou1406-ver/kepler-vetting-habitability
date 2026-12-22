@@ -120,7 +120,7 @@ def validation(folder, root, policy, split):
 
 def attributions(folder, report):
     groups = pd.read_csv(report / "group_importance.csv").sort_values("share_pct")
-    fig, (left, right) = panel("Năm nhóm đặc trưng của đường cong ánh sáng",
+    fig, (left, right) = panel("Các nhóm đặc trưng của đường cong ánh sáng",
                                "Tổng độ lớn SHAP theo nhóm và mức giảm AP khi hoán vị đồng thời các cột trong nhóm (10 lần)",
                                (12, 5.8), cols=2)
     fig.subplots_adjust(left=.16, wspace=.21)

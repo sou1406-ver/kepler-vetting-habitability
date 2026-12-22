@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 from common import SEED, load_run, parser, save, versions, write_csv
-from features import make_features, training_arrays
+from features import evaluation_array, has_transit, training_arrays
 from flaml import AutoML
 from flaml.automl.training_log import training_log_reader
 from learners import CUSTOM_HP, ESTIMATOR_LIST, LEARNERS, restore
@@ -143,9 +143,10 @@ def main(argv=None):
         if path.exists():
             raise FileExistsError(path)
     data, idx, hashes = load_run(args)
-    x_train, y_train = training_arrays(data, idx["train"])
+    transit = has_transit(data)
+    x_train, y_train = training_arrays(data, idx["train"], transit)
     va = idx["validation"]
-    x_validation = make_features(data["global_view"][va], data["local_view"][va])
+    x_validation = evaluation_array(data, va, transit)
     y_validation = data["y"][va]
     with threadpool_limits(limits=args.n_jobs):
         baseline = baselines(x_train, y_train, x_validation, y_validation, args.n_jobs)
@@ -203,6 +204,7 @@ def main(argv=None):
             time_budget=args.time_budget,
             estimators=ESTIMATOR_LIST,
             validation=binary_metrics(y_validation, prob, threshold),
+            transit_features=transit,
             augmentation="reverse both views on train only",
             refit="train only",
             positive="PC",
