@@ -287,7 +287,7 @@ Trong 82 tín hiệu bị nhận nhầm là ứng viên, **80 thuộc nhóm AFP*
 
 Nhóm ghép thời điểm quá cảnh từ [bảng NASA Q1–Q17 DR24](https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html) (`q1_q17_dr24_tce`) với chuỗi độ sáng từ [MAST](https://archive.stsci.edu/missions/kepler/lightcurves/). Trong 20.367 TCE, có 4.630 dòng `UNK` không dùng để học hoặc đánh giá.
 
-[Nhật ký xử lý](results/lightcurve/manifest.json) ghi nhận đủ 15.737 tín hiệu có nhãn trên 9.865 sao đầu vào. Lỗi kích thước mảng khi xử lý đường cong khiến 194 tín hiệu trên 92 sao bị loại, gồm 186 AFP, 7 NTP và 1 PC. Các mẫu bị loại tập trung ở nhóm AFP nên kết quả có thể chịu ảnh hưởng của thiên lệch chọn mẫu.
+[Nhật ký xử lý](results/lightcurve/manifest.json) ghi nhận đủ 15.737 tín hiệu có nhãn trên 9.865 sao đầu vào. Trong lần chạy đã khóa, lỗi kích thước mảng khi xử lý đường cong khiến 194 tín hiệu trên 92 sao bị loại, gồm 186 AFP, 7 NTP và 1 PC. Các mẫu bị loại tập trung ở nhóm AFP nên kết quả có thể chịu ảnh hưởng của thiên lệch chọn mẫu.
 
 | Tập | TCE | Sao | PC | Tỷ lệ PC |
 |---|---:|---:|---:|---:|
@@ -300,14 +300,35 @@ Nhóm ghép thời điểm quá cảnh từ [bảng NASA Q1–Q17 DR24](https://
 
 Hai notebook cũ từng dùng 15.532 và 15.737 mẫu. Lần chạy này dùng duy nhất một NPZ chứa 15.543 mẫu. [Bước gộp](src/lightcurve/merge.py) đối chiếu chu kỳ với CSV và lưu `tce_period`. Các tệp kết quả ghi SHA-256 để đối chiếu với NPZ và [bản chia tập](data/splits/lightcurve_split.json) đã [lưu mã băm](data/splits/lightcurve_split.sha256).
 
-### Thay đổi trong code chưa có trong kết quả đã công bố
+<a id="transit"></a>
 
-Mọi con số phần 2 trong README này đến từ lần chạy cũ với 2.242 đặc trưng. Code hiện tại có thêm hai thay đổi. Cả hai mới được kiểm tra bằng dữ liệu giả lập, **chưa đo trên dữ liệu thật**.
+### Thử thêm độ sâu, chu kỳ và thời lượng quá cảnh
+
+Các bảng khác của phần 2 trong README này đến từ lần chạy đã khóa với 2.242 đặc trưng. Code hiện tại có thêm hai thay đổi, được đo riêng trên dữ liệu tải lại từ MAST.
 
 - **Thêm ba đặc trưng quá cảnh.** Mỗi chuỗi được chia cho độ sâu của ô thấp nhất, nên mô hình cũ không biết quá cảnh sâu bao nhiêu. Tiền xử lý nay lưu `transit_depth` (ppm). Mô hình mới nhận thêm log₁₀ của độ sâu, chu kỳ và thời lượng, tổng cộng 2.245 đặc trưng.
-- **Xử lý lỗi kích thước mảng.** Lỗi `could not broadcast input array` của `pydl` ở một khoảng nút spline từng loại cả ngôi sao. Code nay chỉ bỏ khoảng nút đó và thử các khoảng còn lại. Chưa biết bao nhiêu trong 194 tín hiệu sẽ được giữ lại.
+- **Xử lý lỗi kích thước mảng.** Lỗi `could not broadcast input array` của `pydl` ở một khoảng nút spline từng loại cả ngôi sao. Code nay chỉ bỏ khoảng nút đó và thử các khoảng còn lại. Nhờ vậy cả **15.737 tín hiệu trên 9.865 sao** đều được giữ, gồm 194 tín hiệu từng bị loại.
 
-NPZ cũ không có `transit_depth` vẫn chạy với 2.242 đặc trưng, nên có thể tái lập kết quả đã công bố. Để đo mô hình mới, chạy lại từ bước tiền xử lý với `--work-dir`, `--npz`, `--split` và `--results-dir` mới. Trên Modal cần một Volume mới. Tập test cũ đã được xem, nên điểm mới trên các sao đó chỉ nên dùng để so sánh với mô hình cũ.
+Bảng dưới so bốn phiên bản trên cùng 2.285 tín hiệu test đã công bố. Cấu hình LightGBM giữ nguyên, ngưỡng chọn trên validation. Mỗi phiên bản được huấn luyện 5 lần với seed khác nhau.
+
+| Đầu vào | Tín hiệu train | F1 trung bình | F1 thấp nhất–cao nhất | AP trung bình | Recall trung bình |
+|---|---:|---:|---:|---:|---:|
+| Chỉ đường cong | 11.871 | 0,8818 | 0,8771–0,8849 | 0,9418 | 0,9087 |
+| Đường cong và quá cảnh | 11.871 | **0,8900** | 0,8846–0,8935 | 0,9452 | 0,9271 |
+| Chỉ đường cong, thêm sao được cứu lại | 12.026 | 0,8794 | 0,8755–0,8842 | 0,9411 | 0,9047 |
+| Đường cong và quá cảnh, thêm sao được cứu lại | 12.026 | 0,8883 | 0,8823–0,8914 | 0,9461 | 0,9078 |
+
+**Ba đặc trưng mới giúp tăng nhẹ, nhưng chưa đủ để kết luận chắc chắn.** F1 trung bình tăng khoảng 0,008. Ở lần huấn luyện đầu tiên, khoảng tin cậy 95% của mức tăng F1 khi lấy mẫu lại theo sao là −0,004 đến 0,019, nên vẫn chứa 0. Thêm 155 tín hiệu được cứu lại vào train không cải thiện F1. Mức F1 0,8818 của phiên bản chỉ dùng đường cong gần với 0,8804 đã công bố, dù điểm từng tín hiệu không trùng hoàn toàn.
+
+Tập test này đã được chấm trước đó, nên bảng chỉ dùng để so các phiên bản. Kết quả chính thức của phần 2 vẫn là F1 0,8804. [Kết quả đầy đủ](results/lightcurve/compare_transit.json) · [Script](src/lightcurve/compare_transit.py)
+
+```bash
+python src/lightcurve/compare_transit.py --npz .deps/transit/views.npz --results-dir .deps/transit/results
+```
+
+NPZ cho lần đo này được tạo từ các tệp FITS trên kho AWS công khai của MAST (`s3://stpubdata/kepler/public/lightcurves/`). Các vòng lặp Python của `pydl` được thay bằng bản biên dịch để chạy nhanh hơn. Trên 24 sao thử, hai cách cho chuỗi lệch nhau tối đa 6e-8.
+
+NPZ cũ không có `transit_depth` vẫn chạy với 2.242 đặc trưng. Khi tạo NPZ mới, dùng `--work-dir`, `--npz` và `--results-dir` mới. Trên Modal cần một Volume mới.
 
 Bước làm phẳng vẫn chưa che các điểm trong quá cảnh khi khớp spline, nên có thể làm nông các quá cảnh dài. Mức ảnh hưởng chưa được đo.
 
