@@ -8,6 +8,8 @@ Khi một ngôi sao mờ đi theo chu kỳ, tín hiệu có thể đến từ h�
 | [Phần 2 · Kepler DR24](#dr24) | LightGBM, 2.242 đặc trưng đường cong | Ứng viên hành tinh | 2.285 | 0,8804 | 0,9391 |
 | [Chuyển từ Kepler sang TESS](#tess) | 8 đặc trưng chung, đã loại sao trùng | FP hoặc FA | 2.738 | 0,7368 | 0,8240 |
 
+**Đọc các điểm số này thế nào?** Khi bỏ nhóm tâm sáng G4, vốn gần với tiêu chí gán nhãn của NASA, F1 kiểm định chéo của phần 1 giảm từ 0,9824 xuống **0,9518** ([chi tiết](#g4)). Trên TESS, quy tắc gán mọi tín hiệu là giả đã đạt F1 **0,6808**, nên mức 0,7368 chỉ hơn mốc này khoảng 0,06 ([chi tiết](#tess-baseline)). Khi huấn luyện lại phần 1 trên Linux, F1 test là 0,9810, vì vậy nên đọc kết quả này là khoảng 0,98.
+
 **Vì sao hai điểm F1 của Kepler khác nhau?** Mỗi phần dùng một danh mục, tập test và lớp dương riêng. Khi [đối chiếu trên cùng 1.084 KOI riêng biệt](#doi-chieu) với tín hiệu giả là lớp dương, mô hình bảng đạt F1 **0,9783** và mô hình đường cong đạt **0,8993**.
 
 Trong phần 1, chính sách sàng lọc gắn cờ 909/969 tín hiệu giả, gắn cờ nhầm 7/550 hành tinh đã xác nhận và chuyển 77 ca cho người đánh giá.
@@ -87,6 +89,22 @@ Vì ngưỡng gắn cờ cao hơn 0,5, chỉ **7 trong 20** hành tinh bị phâ
 | Kepler → TESS, bỏ 113 TOI nằm trên sao KOI | 2.738 | 0,7368 | 0,8240 |
 
 Từ 29 xuống 8 đặc trưng, tỷ lệ xem thủ công trong kiểm định chéo Kepler tăng từ 432/6.068 (7,12%) lên 2.770/6.068 (45,65%). Trên TESS sau khi loại sao trùng, tỷ lệ này là **2.041/2.738 (74,54%)** và chỉ 275/1.413 tín hiệu giả bị gắn cờ. Muốn áp dụng trên TESS cần đánh giá lại ngưỡng bằng dữ liệu TESS có nhãn.
+
+<a id="tess-baseline"></a>
+
+**So với mốc đơn giản và khi chỉnh ngưỡng trên TESS.** Bảng dưới dùng 2.738 TOI có nhãn sau khi loại sao trùng, trong đó 51,61% là lớp dương. [Script](src/tess_baseline.py) chỉ đọc điểm đã lưu, không huấn luyện lại mô hình. Ngưỡng TESS được chọn trên 4 phần và chấm trên phần còn lại, chia theo sao (`tid`), nên không TOI nào tự chọn ngưỡng cho mình.
+
+| Cách dự đoán | F1 | Tỷ lệ xem thủ công |
+|---|---:|---:|
+| Gán mọi tín hiệu là giả | 0,6808 | — |
+| Ngưỡng Kepler | 0,7368 | 74,54% |
+| Ngưỡng chỉnh trên TESS, kiểm định chéo | 0,7560 | 88,24% |
+
+Mức tăng F1 của ngưỡng Kepler so với mốc có khoảng tin cậy 95% là 0,034–0,077. Chỉnh ngưỡng trên TESS tăng thêm 0,006–0,032. Khi vẫn đòi giữ 99% mỗi lớp, tỷ lệ xem thủ công lại tăng lên 88,24%. Chỉnh ngưỡng vì thế chưa đủ. AP 0,8240 không đổi theo ngưỡng, nên muốn sàng lọc tốt hơn cần huấn luyện có dữ liệu TESS hoặc thêm đặc trưng. [Kết quả đầy đủ](results/tess_baseline.json)
+
+```bash
+python src/tess_baseline.py
+```
 
 <details>
 <summary>8 đặc trưng chung, cách loại sao trùng và kết quả trên toàn bộ TESS</summary>
@@ -226,7 +244,7 @@ python src/error_cases.py
 python src/make_figures.py
 ```
 
-Script đầu fit lại XGBoost trên 6.068 dòng train với cấu hình đã khóa và một luồng. Trên Windows, Python 3.14.10, sai số tuyệt đối tối đa so với 1.519 điểm đã lưu là **0.0** (dung sai 1e-6). Script chỉ lưu dữ liệu giải thích. Hai script sau đọc lại [giá trị SHAP theo KOI](results/report/shap_test.npz), điểm và hành động đã công bố. [Thông số và phiên bản thư viện](results/report/explain_summary.json)
+Script đầu fit lại XGBoost trên 6.068 dòng train với cấu hình đã khóa và một luồng. Trên Windows, Python 3.14.10, sai số tuyệt đối tối đa so với 1.519 điểm đã lưu là **0.0** (dung sai 1e-6). Trên Linux x64, Python 3.14.6 với cùng phiên bản thư viện, điểm không trùng hoàn toàn: sai số lớn nhất là 0,44, có 5/1.519 tín hiệu đổi nhãn ở ngưỡng 0,5, F1 là 0,9810 và AP là 0,9979. Nguyên nhân chưa được xác định. Script chỉ lưu dữ liệu giải thích. Hai script sau đọc lại [giá trị SHAP theo KOI](results/report/shap_test.npz), điểm và hành động đã công bố. [Thông số và phiên bản thư viện](results/report/explain_summary.json)
 
 </details>
 
@@ -281,6 +299,17 @@ Nhóm ghép thời điểm quá cảnh từ [bảng NASA Q1–Q17 DR24](https://
 [Chương trình chia tập](src/lightcurve/make_split.py) giữ mọi tín hiệu của cùng một sao trong một tập duy nhất, với seed 123. Sao thuộc test phần 1 đi vào test phần 2. Sao thuộc train phần 1 được chia 90/10 cho train và validation. Các sao còn lại được chia 80/10/10 cho train, validation và test.
 
 Hai notebook cũ từng dùng 15.532 và 15.737 mẫu. Lần chạy này dùng duy nhất một NPZ chứa 15.543 mẫu. [Bước gộp](src/lightcurve/merge.py) đối chiếu chu kỳ với CSV và lưu `tce_period`. Các tệp kết quả ghi SHA-256 để đối chiếu với NPZ và [bản chia tập](data/splits/lightcurve_split.json) đã [lưu mã băm](data/splits/lightcurve_split.sha256).
+
+### Thay đổi trong code chưa có trong kết quả đã công bố
+
+Mọi con số phần 2 trong README này đến từ lần chạy cũ với 2.242 đặc trưng. Code hiện tại có thêm hai thay đổi. Cả hai mới được kiểm tra bằng dữ liệu giả lập, **chưa đo trên dữ liệu thật**.
+
+- **Thêm ba đặc trưng quá cảnh.** Mỗi chuỗi được chia cho độ sâu của ô thấp nhất, nên mô hình cũ không biết quá cảnh sâu bao nhiêu. Tiền xử lý nay lưu `transit_depth` (ppm). Mô hình mới nhận thêm log₁₀ của độ sâu, chu kỳ và thời lượng, tổng cộng 2.245 đặc trưng.
+- **Xử lý lỗi kích thước mảng.** Lỗi `could not broadcast input array` của `pydl` ở một khoảng nút spline từng loại cả ngôi sao. Code nay chỉ bỏ khoảng nút đó và thử các khoảng còn lại. Chưa biết bao nhiêu trong 194 tín hiệu sẽ được giữ lại.
+
+NPZ cũ không có `transit_depth` vẫn chạy với 2.242 đặc trưng, nên có thể tái lập kết quả đã công bố. Để đo mô hình mới, chạy lại từ bước tiền xử lý với `--work-dir`, `--npz`, `--split` và `--results-dir` mới. Trên Modal cần một Volume mới. Tập test cũ đã được xem, nên điểm mới trên các sao đó chỉ nên dùng để so sánh với mô hình cũ.
+
+Bước làm phẳng vẫn chưa che các điểm trong quá cảnh khi khớp spline, nên có thể làm nông các quá cảnh dài. Mức ảnh hưởng chưa được đo.
 
 ### Từ đường cong đến mô hình đã khóa
 
