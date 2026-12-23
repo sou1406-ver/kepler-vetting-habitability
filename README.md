@@ -50,6 +50,34 @@ F1 cân bằng độ chính xác của các dự đoán dương và tỷ lệ ph
 
 [Xem 5 fold của từng mô hình](results/experiment_a_models.csv) · [Cấu hình và ngưỡng đã khóa](results/frozen_policy.json)
 
+### Độ ổn định khi chia lại dữ liệu
+
+[Script](src/robustness.py) giữ nguyên siêu tham số đã chọn và chia lại 7.587 tín hiệu theo sao với 5 seed × 5 fold, tổng cộng 25 lượt. Chênh lệch F1 được kiểm định theo cặp bằng kiểm định t hiệu chỉnh của Nadeau và Bengio, vì các lượt dùng chung dữ liệu huấn luyện.
+
+| Mô hình | F1 (TB ± ĐLC) | AP trung bình | XGBoost hơn (KTC 95%) | Số lượt hơn |
+|---|---:|---:|---:|---:|
+| XGBoost | 0,9810 ± 0,0031 | 0,9968 | | |
+| Random Forest | 0,9784 ± 0,0025 | 0,9961 | 0,0026 (0,0003–0,0049) | 22/25 |
+| SVM RBF | 0,9757 ± 0,0034 | 0,9953 | 0,0053 (0,0021–0,0085) | 25/25 |
+| Hồi quy logistic | 0,9614 ± 0,0045 | 0,9919 | 0,0197 (0,0144–0,0250) | 25/25 |
+| XGBoost, bỏ nhóm G4 | 0,9532 ± 0,0043 | 0,9894 | 0,0278 (0,0231–0,0326) | 25/25 |
+
+XGBoost và Random Forest gần như tương đương. Trên tập test, chênh lệch là 0,0036 với khoảng tin cậy còn chứa 0 (−0,0005 đến 0,0079). Siêu tham số được chọn trên một phần của chính dữ liệu này, nên các điểm có thể hơi lạc quan. Đường học trong `results/robustness.json` cho thấy từ 60% dữ liệu trở đi F1 chỉ tăng thêm khoảng 0,003.
+
+```powershell
+python src/robustness.py
+```
+
+### Hiệu chuẩn xác suất
+
+[Script](src/calibration.py) chỉ đọc điểm đã lưu. ECE trên test là 0,0156 ở phần 1 và 0,0391 ở phần 2: cả hai mô hình quá tự tin. Phép hiệu chỉnh Platt khớp trên điểm out-of-fold giảm ECE của phần 1 xuống 0,0076. Phần 2 không lưu điểm validation nên chưa hiệu chỉnh được.
+
+![Biểu đồ hiệu chuẩn](results/report/figures/calibration.png)
+
+```powershell
+python src/calibration.py
+```
+
 ### Một điểm số, hai cách ra quyết định
 
 **Phân loại nhị phân.** Điểm `screening_score` lớn hơn 0,5 được tính là tín hiệu giả. Ma trận dưới đây dùng hàng cho nhãn gốc, cột cho dự đoán.
