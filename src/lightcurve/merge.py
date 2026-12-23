@@ -42,6 +42,8 @@ def main(argv=None):
             kept = []
             if "y" in z:
                 block = {name: z[name] for name in z.files if name not in ("excluded", "split")}
+                if "transit_depth" not in block:
+                    raise ValueError(f"Star {k} has no transit_depth. Preprocess again in a new --work-dir")
                 kept = block["tce_id"].tolist()
                 expected = rows.set_index("tce_id").loc[kept]
                 for name in (

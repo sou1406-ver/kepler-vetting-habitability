@@ -5,13 +5,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from common import SEED, load_run, parser, read, save, sha, versions, write_csv
-from features import make_features, training_arrays
+from features import TRANSIT, evaluation_array, training_arrays
 from scipy.special import expit
 from sklearn.metrics import average_precision_score
 from threadpoolctl import threadpool_limits
 
 
-def feature_groups():
+def feature_groups(transit=False):
     """Mirror features.make_features, with zero-based bin indices."""
     stats = [f"q{q:02}" for q in (1, 5, 10, 25, 75, 90, 95, 99)] + [
         "mean", "std", "mean_abs_diff", "std_diff", "asymmetry", "below_neg_0.5", "below_neg_0.1"
@@ -25,6 +25,8 @@ def feature_groups():
     }
     if sum(map(len, groups.values())) != 2242:
         raise ValueError("Expected 2242 feature names")
+    if transit:
+        groups["transit"] = [f"log10_{name}" for name in TRANSIT]
     return groups
 
 
@@ -70,14 +72,15 @@ def main(argv=None):
     data, idx, hashes, policy, pred = inputs(args)
     report.mkdir(exist_ok=True, parents=True)
     test = idx["test"]
-    x = make_features(data["global_view"][test], data["local_view"][test])
-    groups = feature_groups()
+    transit = policy.get("transit_features", False)
+    x = evaluation_array(data, test, transit)
+    groups = feature_groups(transit)
     names = [name for columns in groups.values() for name in columns]
     if x.shape[1] != len(names):
-        raise ValueError(f"Expected 2242 columns, got {x.shape[1]}")
+        raise ValueError(f"Expected {len(names)} columns, got {x.shape[1]}")
     y = pred.y_true.to_numpy()
     with threadpool_limits(limits=policy["n_jobs"]):
-        model = restore(policy).fit(*training_arrays(data, idx["train"]))
+        model = restore(policy).fit(*training_arrays(data, idx["train"], transit))
         pc = list(model.classes_).index(1)
         scores = model.predict_proba(x)[:, pc]
         delta = float(np.max(np.abs(scores - pred.p_planet.to_numpy())))

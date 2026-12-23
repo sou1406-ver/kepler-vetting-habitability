@@ -1,0 +1,175 @@
+{
+  "source_sha256": "0cc0b6f0dadfebc8e9fd8f327e56fac2f80b53ac1705e901cc42ac394d86ac81",
+  "positive": "FP or FA",
+  "seed": 42,
+  "bootstrap_unit": "tid",
+  "bootstrap_replicates": 2000,
+  "tess_labelled_independent": {
+    "signals": 2738,
+    "stars": 2590,
+    "false_positive_fraction": 0.5160701241782323,
+    "all_false_positive_f1": 0.6807998072753554,
+    "random_ranking_ap": 0.5160701241782323,
+    "transfer_ap": 0.8239730668461809,
+    "kepler_thresholds": {
+      "f1": 0.7368421052631579,
+      "f1_gain_over_all_false_positive_ci95": [
+        0.03407745676845351,
+        0.0768563207384708
+      ],
+      "actions_by_class": {
+        "CONFIRMED": {
+          "prioritize_follow_up": 344,
+          "manual_review": 964,
+          "flag_likely_false_positive": 17
+        },
+        "FALSE POSITIVE": {
+          "prioritize_follow_up": 61,
+          "manual_review": 1077,
+          "flag_likely_false_positive": 275
+        }
+      },
+      "manual_review_rate": 0.7454346238130022
+    },
+    "tess_recalibrated_cv": {
+      "f1": 0.7559934318555008,
+      "f1_gain_over_kepler_threshold_ci95": [
+        0.006332899294064579,
+        0.03222148856560493
+      ],
+      "f1_gain_over_all_false_positive_ci95": [
+        0.058413678880096714,
+        0.09100059218698711
+      ],
+      "actions_by_class": {
+        "CONFIRMED": {
+          "prioritize_follow_up": 67,
+          "manual_review": 1246,
+          "flag_likely_false_positive": 12
+        },
+        "FALSE POSITIVE": {
+          "prioritize_follow_up": 15,
+          "manual_review": 1170,
+          "flag_likely_false_positive": 228
+        }
+      },
+      "manual_review_rate": 0.8823959094229364,
+      "folds": [
+        {
+          "fold": 1,
+          "binary_threshold": 0.17393158376216886,
+          "follow_up_below": 0.0005772672011516988,
+          "flag_above": 0.9975806474685669
+        },
+        {
+          "fold": 2,
+          "binary_threshold": 0.1687507480382919,
+          "follow_up_below": 0.000501108355820179,
+          "flag_above": 0.997593104839325
+        },
+        {
+          "fold": 3,
+          "binary_threshold": 0.16443628072738645,
+          "follow_up_below": 0.00041059660725295544,
+          "flag_above": 0.9979129433631897
+        },
+        {
+          "fold": 4,
+          "binary_threshold": 0.18464985489845273,
+          "follow_up_below": 0.0005265463260002434,
+          "flag_above": 0.9958662986755371
+        },
+        {
+          "fold": 5,
+          "binary_threshold": 0.16443628072738645,
+          "follow_up_below": 0.0004608870076481253,
+          "flag_above": 0.9973715543746948
+        }
+      ]
+    }
+  },
+  "tess_labelled": {
+    "signals": 2851,
+    "stars": 2697,
+    "false_positive_fraction": 0.4980708523325149,
+    "all_false_positive_f1": 0.6649496605010536,
+    "random_ranking_ap": 0.4980708523325149,
+    "transfer_ap": 0.8157798030395841,
+    "kepler_thresholds": {
+      "f1": 0.7312614259597806,
+      "f1_gain_over_all_false_positive_ci95": [
+        0.04479737412515898,
+        0.08656148152407168
+      ],
+      "actions_by_class": {
+        "CONFIRMED": {
+          "prioritize_follow_up": 368,
+          "manual_review": 1045,
+          "flag_likely_false_positive": 18
+        },
+        "FALSE POSITIVE": {
+          "prioritize_follow_up": 61,
+          "manual_review": 1083,
+          "flag_likely_false_positive": 276
+        }
+      },
+      "manual_review_rate": 0.7464047702560505
+    },
+    "tess_recalibrated_cv": {
+      "f1": 0.7448946515397082,
+      "f1_gain_over_kepler_threshold_ci95": [
+        0.0009493383932987015,
+        0.02636320549890448
+      ],
+      "f1_gain_over_all_false_positive_ci95": [
+        0.06256814449072774,
+        0.0962525646162806
+      ],
+      "actions_by_class": {
+        "CONFIRMED": {
+          "prioritize_follow_up": 63,
+          "manual_review": 1355,
+          "flag_likely_false_positive": 13
+        },
+        "FALSE POSITIVE": {
+          "prioritize_follow_up": 14,
+          "manual_review": 1174,
+          "flag_likely_false_positive": 232
+        }
+      },
+      "manual_review_rate": 0.8870571729217819,
+      "folds": [
+        {
+          "fold": 1,
+          "binary_threshold": 0.1687507480382919,
+          "follow_up_below": 0.0005265463260002434,
+          "flag_above": 0.9975806474685669
+        },
+        {
+          "fold": 2,
+          "binary_threshold": 0.18752443790435788,
+          "follow_up_below": 0.00041059660725295544,
+          "flag_above": 0.997160792350769
+        },
+        {
+          "fold": 3,
+          "binary_threshold": 0.16443628072738645,
+          "follow_up_below": 0.0005265463260002434,
+          "flag_above": 0.997160792350769
+        },
+        {
+          "fold": 4,
+          "binary_threshold": 0.17393158376216886,
+          "follow_up_below": 0.00039749473216943443,
+          "flag_above": 0.997593104839325
+        },
+        {
+          "fold": 5,
+          "binary_threshold": 0.22008489072322843,
+          "follow_up_below": 0.0005772672011516988,
+          "flag_above": 0.9975806474685669
+        }
+      ]
+    }
+  }
+}

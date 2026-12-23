@@ -75,7 +75,9 @@ def kepler_spline(time, flux, bkspace, maxiter=5, cut=3):
                 warnings.simplefilter("ignore")
                 curve = bspline.iterfit(time[mask], flux[mask], bkspace=bkspace)[0]
             spline = curve.value(time)[0]
-        except (IndexError, TypeError) as e:
+        except (IndexError, TypeError, ValueError) as e:
+            # pydl raises ValueError when a rejected knot changes the coefficient shape.
+            # Skip this knot spacing only, the other spacings can still fit the star.
             raise SplineError(str(e))
     return spline, mask
 
@@ -226,7 +228,7 @@ def one_view(phase, flux, n, lo, hi, width):
     scale = abs(v.min())
     if not np.isfinite(scale) or scale == 0:
         raise ValueError("View phẳng")
-    return (v / scale).astype(np.float32), c.astype(np.int32)
+    return (v / scale).astype(np.float32), c.astype(np.int32), float(scale)
 
 
 def make_views(t, flat, row):
@@ -234,10 +236,11 @@ def make_views(t, flat, row):
     phase = np.mod(t + (per / 2 - row.tce_time0bk), per) - per / 2
     o = np.argsort(phase)
     phase, flat = phase[o], flat[o]
-    gv, gc = one_view(phase, flat, 2001, -per / 2, per / 2, per / 2001)
+    gv, gc, _ = one_view(phase, flat, 2001, -per / 2, per / 2, per / 2001)
     half = min(per / 2, 4.0 * dur)
-    lv, lc = one_view(phase, flat, 201, -half, half, 0.16 * dur)
-    return dict(global_view=gv, local_view=lv, global_count=gc, local_count=lc)
+    lv, lc, depth = one_view(phase, flat, 201, -half, half, 0.16 * dur)
+    # Scaling by the deepest bin removes the depth from both views, so keep it in ppm.
+    return dict(global_view=gv, local_view=lv, global_count=gc, local_count=lc, transit_depth=1e6 * depth)
 
 
 def process_star(kepid, rows, stars_dir):

@@ -75,6 +75,7 @@ def fixture(root):
             v -= np.median(v, axis=1, keepdims=True)
             fields[key] = v / abs(v.min(axis=1, keepdims=True))
             fields[key.replace("view", "count")] = (v != 0).astype("int32")
+        fields["transit_depth"] = np.array([400.0, 900.0])
         fields["duration_days"] = fields["tce_duration"] / 24
         np.savez_compressed(
             root / "stars" / f"{k}.npz",
@@ -127,6 +128,9 @@ def offline_shard(root):
         get.assert_called_once()
     with np.load(path) as z:
         assert z["global_view"].shape == (2, 2001) and z["local_view"].shape == (2, 201)
+        # TCE 1 has a 4/1000 dip. Without transit_depth this information is lost in scaling.
+        depth = dict(zip(z["tce_plnt_num"].tolist(), z["transit_depth"].tolist()))
+        assert 2500 < depth[1] < 5500, depth
 
 
 def run(root, step, *args, fail=None):
@@ -156,8 +160,54 @@ def check_unique_koi():
     assert match_star([second], periods, [koi])[0] == [(second, koi, 0.0, "period")]
 
 
+def check_spline_recovery():
+    """A pydl shape error at one knot spacing must not discard the whole star."""
+    import preprocess
+
+    time = np.arange(0, 20, 0.02)
+    flux = 1000 + np.sin(time) + np.random.default_rng(2).normal(0, 0.2, len(time))
+    original, calls = preprocess.bspline.iterfit, []
+
+    def broken_once(*args, **kwargs):
+        calls.append(kwargs["bkspace"])
+        if len(calls) == 1:
+            raise ValueError("could not broadcast input array from shape (4,61) into shape (4,57)")
+        return original(*args, **kwargs)
+
+    with patch.object(preprocess.bspline, "iterfit", broken_once):
+        flat = preprocess.flatten([time], [flux])[1]
+    assert len(flat) == len(time) and abs(np.median(flat) - 1) < 1e-3
+
+
+def check_transit_columns():
+    """Old NPZ files keep the published 2,242 columns, new ones append three."""
+    from explain import feature_groups
+    from features import evaluation_array, training_arrays
+
+    rng = np.random.default_rng(3)
+    data = dict(global_view=rng.normal(size=(4, 2001)), local_view=rng.normal(size=(4, 201)), y=np.array([0, 1, 0, 1]))
+    index = np.arange(4)
+    old = evaluation_array(data, index)
+    assert old.shape == (4, 2242)
+    try:
+        evaluation_array(data, index, True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Missing transit_depth must be rejected")
+    data.update(transit_depth=np.full(4, 100.0), tce_period=np.full(4, 10.0), tce_duration=np.full(4, 1.0))
+    new = evaluation_array(data, index, True)
+    np.testing.assert_array_equal(new[:, :2242], old)
+    np.testing.assert_allclose(new[:, 2242:], [[2, 1, 0]] * 4)
+    x, _ = training_arrays(data, index, True)
+    assert x.shape == (8, 2245) == (8, sum(map(len, feature_groups(True).values())))
+    np.testing.assert_array_equal(x[:4, 2242:], x[4:, 2242:])
+
+
 def main():
     check_unique_koi()
+    check_spline_recovery()
+    check_transit_columns()
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         fixture(root)
@@ -186,6 +236,7 @@ def main():
         run(root, "select_model", "--npz", "other.npz", fail="Split does not match")
         run(root, "select_model", *data, "--time-budget", "8", "--n-jobs", "2")
         run(root, "select_model", *data, fail="FileExistsError")
+        assert read(out / "frozen_policy.json")["transit_features"] is True
         run(root, "evaluate_test", *data)
         run(root, "evaluate_test", *data, fail="FileExistsError")
         run(root, "compare_part1", *data)

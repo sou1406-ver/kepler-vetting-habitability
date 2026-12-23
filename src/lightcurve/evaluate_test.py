@@ -2,7 +2,7 @@
 
 import numpy as np
 from common import SEED, load_run, parser, read, save, sha, versions, write_csv
-from features import make_features, training_arrays
+from features import evaluation_array, training_arrays
 from metrics import binary_metrics, intervals
 from threadpoolctl import threadpool_limits
 
@@ -24,14 +24,15 @@ def main(argv=None, checkpoint=None):
 
     test = idx["test"]
     threshold = policy["threshold"]
+    transit = policy.get("transit_features", False)
     with threadpool_limits(limits=policy["n_jobs"]):
         # FLAML used retrain_full=False. Validation was used only for selection.
-        model = restore(policy).fit(*training_arrays(data, idx["train"]))
+        model = restore(policy).fit(*training_arrays(data, idx["train"], transit))
         info = {**hashes, "policy_sha256": sha(policy_path), "positive": "PC", "refit": "train only"}
         save(report, dict(info, state="started"))
         if checkpoint:
             checkpoint()
-        x = make_features(data["global_view"][test], data["local_view"][test])
+        x = evaluation_array(data, test, transit)
         prob = model.predict_proba(x)[:, list(model.classes_).index(1)]
     y = data["y"][test]
     stars = data["kepid"][test]
